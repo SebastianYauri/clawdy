@@ -223,6 +223,8 @@ public class LiveView extends View {
     protected void onMeasure(int w, int h) {
         int width = MeasureSpec.getSize(w);
         int want = Math.round(width * 1.05f), hs = MeasureSpec.getSize(h), mode = MeasureSpec.getMode(h);
+        // in a scrolling screen there's no limit: keep it within about two thirds of the display
+        want = Math.min(want, Math.round(getResources().getDisplayMetrics().heightPixels * 0.66f));
         int height = mode == MeasureSpec.EXACTLY ? hs : mode == MeasureSpec.AT_MOST ? Math.min(want, hs) : want;
         setMeasuredDimension(width, height);
     }
