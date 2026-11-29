@@ -96,6 +96,28 @@ def post(title, body, kind="done", w=None, timeout=8):
         return str(e)
 
 
+WEATHER_TAG = "clawdy-weather"
+WEATHER_STATES = ("idle", "thinking", "typing", "building", "reading", "groove", "juggling", "sweeping",
+                  "notification", "error", "happy", "offline")
+
+
+def post_weather(session, weekly, model, state, w=None, timeout=8):
+    """Clawdy's live state for the "Clawdy Live" watch face: the phone app passes it to the
+    watch as weather through Gadgetbridge (never shown as a notice). Returns None or an error."""
+    w = w or settings()
+    if not w:
+        return "watch not set up"
+    body = json.dumps({"s": round(float(session)), "w": round(float(weekly)), "m": round(float(model)),
+                       "state": state if state in WEATHER_STATES else "idle"})
+    req = urllib.request.Request(topic_url(w), data=body.encode("utf-8"), method="POST", headers={
+        "Tags": WEATHER_TAG, "Priority": "min", "User-Agent": "clawdy/" + VERSION})
+    try:
+        urllib.request.urlopen(req, timeout=timeout).read()
+        return None
+    except Exception as e:
+        return str(e)
+
+
 def send(title, body, kind="done", bars=None):
     """Fire and forget from the widget: never blocks the UI, never raises."""
     w = settings()
@@ -272,7 +294,19 @@ def write_vela_config(folder, url):
 def main(argv):
     """The --watch-* commands. Prints for a console build; returns the exit code."""
     out, ok = [], True
-    if "--watch-app-off" in argv:
+    if "--watch-weather" in argv:
+        # clawdy --watch-weather 72 41 93 building   (5-hour %, weekly %, per-model %, state)
+        i = argv.index("--watch-weather")
+        args = argv[i + 1:i + 5]
+        try:
+            s, wk, m = (float(x) for x in args[:3])
+            state = args[3] if len(args) > 3 else "idle"
+            err = post_weather(s, wk, m, state)
+        except ValueError:
+            err = "usage: --watch-weather <5h %%> <weekly %%> <model %%> [%s]" % "|".join(WEATHER_STATES)
+        ok = not err
+        out.append(tr("watch.failed", err=err) if err else "%s → %s" % (" ".join(args), topic_url()))
+    elif "--watch-app-off" in argv:
         cs.update_config(watch_app=None)
         out.append(tr("watch.app_off"))
     elif "--watch-app" in argv:

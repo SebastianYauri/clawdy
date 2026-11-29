@@ -40,7 +40,9 @@ public class MainActivity extends Activity {
         public void run() {
             if (status != null && Link.load(MainActivity.this) != null) {
                 String s = ListenService.status;
-                status.setText(s == null || s.isEmpty() ? getString(R.string.status_listening) : s);
+                String line = s == null || s.isEmpty() ? getString(R.string.status_listening) : s;
+                if (!Weather.last.isEmpty()) line += "\n⌚ " + Weather.last;
+                status.setText(line);
             }
             ui.postDelayed(this, 2000);
         }

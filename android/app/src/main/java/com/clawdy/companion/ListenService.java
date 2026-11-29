@@ -154,7 +154,12 @@ public class ListenService extends Service {
             JSONArray tags = m.optJSONArray("tags");
             if (tags != null) {
                 for (int i = 0; i < tags.length(); i++) {
-                    if (Link.LINKED_TAG.equals(tags.optString(i))) return;   // our own hello to the PC
+                    String tag = tags.optString(i);
+                    if (Link.LINKED_TAG.equals(tag)) return;     // our own hello to the PC
+                    if (Weather.TAG.equals(tag)) {               // live state for a watch face, not a notice
+                        Weather.send(this, new JSONObject(m.optString("message", "{}")));
+                        return;
+                    }
                 }
             }
             notify(this, m.optString("title", "Clawdy"), m.optString("message", ""), nextId++);

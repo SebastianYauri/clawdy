@@ -86,7 +86,7 @@ def main(argv):
             pass
         return 0
 
-    if any(a in argv for a in ("--watch-setup", "--watch-test", "--watch-off", "--watch-app", "--watch-app-off")):
+    if any(a in argv for a in ("--watch-setup", "--watch-test", "--watch-off", "--watch-app", "--watch-app-off", "--watch-weather")):
         import clawdy_watch
         return clawdy_watch.main(argv)
 
