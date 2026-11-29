@@ -33,6 +33,7 @@ from clawdy_i18n import LANG, t as tr
 from clawdy_version import VERSION
 
 DEFAULT_SERVER = "https://ntfy.sh"
+TOPIC_CHARS = "abcdefghjkmnpqrstuvwxyz23456789"   # nothing that reads two ways (l/I/1, O/0) if typed by hand
 PRIORITY = {"ask": "high", "alert": "high", "done": "default", "test": "default"}
 
 
@@ -111,7 +112,7 @@ def setup(server=None):
     """Choose a random, hard-to-guess topic (anyone who knows it can read it)."""
     old = settings() or {}
     w = {"server": (server or old.get("server") or DEFAULT_SERVER).rstrip("/"),
-         "topic": old.get("topic") or "clawdy-" + secrets.token_urlsafe(12).replace("_", "x").replace("-", "x")}
+         "topic": old.get("topic") or "clawdy-" + "".join(secrets.choice(TOPIC_CHARS) for _ in range(16))}
     cs.update_config(watch=w)
     return w
 

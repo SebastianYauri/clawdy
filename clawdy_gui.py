@@ -1682,6 +1682,7 @@ class Widget:
             ("pills", tr("menu.corner"), [("tl", "↖"), ("tr", "↗"), ("bl", "↙"), ("br", "↘")],
              lambda: cs.load_config().get("corner", "tr") if not cs.load_config().get("pos") else None, w.set_corner, 4),
             ("pills", tr("menu.size"), [(v, tr(l)) for v, l in SIZES], lambda: w.scale, w.set_scale, 3),
+            ("action", tr("menu.watch"), lambda: w.root.after(50, w.open_watch)),
             ("action", tr("menu.skin"), lambda: w.root.after(50, w.open_creator)),
             ("action", tr("menu.codexpet"), w.install_codex_pet),
         ]
@@ -2052,6 +2053,14 @@ class Widget:
                 clawdy_watch.send(tr("task.done_title", who=who),
                                   tr("task.done_body", where=where, t=duration(s["took"])), "done",
                                   bars(self.st.data) if self.st.data else None)
+
+    def open_watch(self):
+        """The QR window that links a phone (and its watch) to Clawdy's notices."""
+        try:
+            import clawdy_watchwin
+            clawdy_watchwin.open_window(self.root, self.fam)
+        except Exception as e:
+            self.log("watch", e)
 
     def watch_app_loop(self):
         """Answer the Xiaomi watch app while it's turned on (`clawdy --watch-app`)."""
