@@ -436,10 +436,35 @@ jobs:
           name: screenshots-mac
           path: ${{ runner.temp }}/mac-*.png
 
+  android:
+    name: Android companion (.apk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Build the APK
+        run: |
+          gradle -p android assembleDebug --no-daemon
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/Clawdy-android.apk
+          ls -l dist
+      - uses: actions/upload-artifact@v5
+        with:
+          name: android
+          path: dist/Clawdy-android.apk
+          if-no-files-found: error
+
   release:
     name: Publish release
     if: github.ref_type == 'tag'
-    needs: [windows, linux, macos]
+    needs: [windows, linux, macos, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -452,9 +477,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          (cd out && sha256sum windows/Clawdy-Setup.exe linux/*.deb macos/Clawdy-mac.dmg macos/Clawdy-mac.zip \
+          (cd out && sha256sum windows/Clawdy-Setup.exe linux/*.deb macos/Clawdy-mac.dmg macos/Clawdy-mac.zip android/Clawdy-android.apk \
             | sed 's#  [a-z]*/#  #' > SHA256SUMS.txt && cat SHA256SUMS.txt)
           gh release create "$GITHUB_REF_NAME" out/windows/Clawdy-Setup.exe out/linux/*.deb \
-            out/macos/Clawdy-mac.dmg out/macos/Clawdy-mac.zip out/SHA256SUMS.txt \
+            out/macos/Clawdy-mac.dmg out/macos/Clawdy-mac.zip out/android/Clawdy-android.apk out/SHA256SUMS.txt \
             --title "Clawdy ${GITHUB_REF_NAME#v}" --prerelease \
             --notes-file packaging/release-notes.md

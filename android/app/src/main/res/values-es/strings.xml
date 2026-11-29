@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_notices">Avisos de tu PC</string>
+    <string name="channel_running">Conexión</string>
+    <string name="running_title">Clawdy está escuchando</string>
+    <string name="running_text">Tu reloj vibra cuando Claude termina o te necesita</string>
+    <string name="status_listening">Conectado a tu PC</string>
+    <string name="status_retrying">Sin conexión, reintentando…</string>
+    <string name="status_stopped">Detenido</string>
+    <string name="scan_title">Escanea el código de tu PC</string>
+    <string name="scan_steps">1. En tu computadora, abre Clawdy.\n2. Ajustes → Conectar el reloj…\n3. Apunta la cámara de este celular al código grande y toca el enlace.\n\nListo: tu reloj vibrará para confirmar.</string>
+    <string name="linked_title">Clawdy está conectado</string>
+    <string name="linked_text">Tu reloj vibrará cuando Claude termine, te necesite o se acerque a un límite.</string>
+    <string name="linked_screen">Todo listo ✓</string>
+    <string name="test_button">Probar en mi reloj</string>
+    <string name="test_text">Así va a vibrar tu reloj.</string>
+    <string name="watch_hint">¿No vibró? En la app de tu reloj (Mi Fitness, Zepp…), activa las notificaciones de Clawdy.</string>
+    <string name="open_watch_app">Abrir la app de mi reloj</string>
+    <string name="open_watch_toast">Busca Notificaciones de apps y activa Clawdy</string>
+    <string name="no_watch_app">Abre la app de tu reloj y activa las notificaciones de Clawdy</string>
+    <string name="battery_hint">Para que siga funcionando con la pantalla apagada:</string>
+    <string name="battery_button">Dejar que Clawdy funcione en segundo plano</string>
+    <string name="unlink">Desvincular esta PC</string>
+    <string name="manual_title">¿La cámara no abrió el enlace? Escribe el código que aparece bajo el QR:</string>
+    <string name="manual_button">Conectar</string>
+    <string name="manual_bad">Ese código no parece correcto: empieza con clawdy-</string>
+</resources>

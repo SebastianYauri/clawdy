@@ -1,24 +1,47 @@
 """The "Connect your watch" window: one QR code to scan with the phone, and that's it.
 
-Scanning opens ntfy (ntfy://ntfy.sh/<topic>), which subscribes to Clawdy's private topic; from
-then on the phone shows Clawdy's notices and passes them to the watch. A second, smaller code
-links to ntfy in the Play Store for phones that don't have it yet.
+Scanning opens the Clawdy Android app (clawdy://link?server=…&topic=…), which then listens to
+Clawdy's private topic and turns each notice into a phone notification that the watch mirrors.
+A smaller code downloads the app. When the phone links it says hello on the topic (tag
+`clawdy-linked`), and the window shows it.
 """
+import json
+import threading
+import time
 import tkinter as tk
+import urllib.parse
+import urllib.request
 
 import clawdy_qr
 import clawdy_watch
 from clawdy_i18n import t as tr
 
-STORE = "https://play.google.com/store/apps/details?id=io.heckel.ntfy"
+APK = "https://github.com/SebastianYauri/clawdy/releases/latest/download/Clawdy-android.apk"
+LINKED_TAG = "clawdy-linked"
 BG, CARD, TXT, DIM, ORANGE, GREEN = "#1c1a17", "#26221f", "#f5ede0", "#9e968c", "#d97757", "#73c773"
 
 _open = None
 
 
 def deep_link(w):
-    host = w["server"].split("://", 1)[-1]
-    return "ntfy://%s/%s?display=Clawdy" % (host, w["topic"])
+    return "clawdy://link?server=%s&topic=%s" % (urllib.parse.quote(w["server"], safe=""), w["topic"])
+
+
+def linked_phone(w, since):
+    """The phone's name if one linked to this topic after `since` (epoch seconds), else None."""
+    url = "%s/%s/json?poll=1&since=%d&tags=%s" % (w["server"], w["topic"], int(since), LINKED_TAG)
+    try:
+        body = urllib.request.urlopen(url, timeout=8).read().decode("utf-8", "replace")
+    except Exception:
+        return None
+    for line in body.splitlines():
+        try:
+            m = json.loads(line)
+        except ValueError:
+            continue
+        if m.get("event") == "message" and LINKED_TAG in (m.get("tags") or []):
+            return (m.get("message") or "").partition(":")[2].strip() or "?"
+    return None
 
 
 def draw_qr(canvas, text, x, y, size):
@@ -69,9 +92,9 @@ def open_window(root, family="Segoe UI"):
     row.pack(fill="x", padx=20)
     tk.Label(row, text=tr("watchwin.step1"), bg=BG, fg=TXT, font=(family, 10), justify="left",
              anchor="w", wraplength=230).pack(side="left", fill="x", expand=True)
-    small = tk.Canvas(row, width=96, height=96, bg=BG, highlightthickness=0)
+    small = tk.Canvas(row, width=110, height=110, bg=BG, highlightthickness=0)
     small.pack(side="right")
-    draw_qr(small, STORE, 0, 0, 96)
+    draw_qr(small, APK, 0, 0, 110)
 
     # step 2: the code that links the phone
     label(tr("watchwin.step2"), 10, TXT, pady=(14, 6))
@@ -91,6 +114,22 @@ def open_window(root, family="Segoe UI"):
         win.update_idletasks()
         err = clawdy_watch.post(tr("watch.test_title"), tr("watch.test_body"), "test")
         status.config(text=tr("watch.failed", err=err) if err else tr("watchwin.sent"), fg=ORANGE if err else GREEN)
+
+    opened = time.time() - 5
+
+    def watch_for_phone():
+        """Poll the topic while the window is open; say so when a phone links."""
+        while _open is win:
+            name = linked_phone(w, opened)
+            if name:
+                try:
+                    win.after(0, lambda: status.config(text=tr("watchwin.linked", phone=name), fg=GREEN))
+                except (tk.TclError, RuntimeError):
+                    pass
+                return
+            time.sleep(3)
+
+    threading.Thread(target=watch_for_phone, daemon=True).start()
 
     def close():
         global _open

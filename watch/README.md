@@ -6,7 +6,7 @@ tres piezas, y cada reloj usa las que puede:
 | Pieza | Qué hace | Para qué relojes |
 |---|---|---|
 | **App Clawdy** ([vela/](vela/README.md)) | Los 3 anillos **en vivo** (5 h, semanal, semanal por modelo; verde, amarillo desde 70 %, rojo desde 90 %), lo que hace Claude Code con Clawdy animado, y **vibra** cuando termina, pide permiso o un anillo cambia de color. | Relojes con Xiaomi Vela que aceptan quick apps y pueden pedir datos por red. |
-| **Avisos de Clawdy** (sección 1) | La PC manda un aviso al celular por [ntfy](https://ntfy.sh) y el reloj **vibra** y lo muestra: *Claude terminó*, *Claude te necesita*, *Sesión al 80 %*, con tu uso real. | **Cualquier** reloj o banda que muestre las notificaciones del celular. |
+| **Avisos de Clawdy** (sección 1) | La PC manda un aviso a la app Clawdy del celular y el reloj **vibra** y lo muestra: *Claude terminó*, *Claude te necesita*, *Sesión al 80 %*, con tu uso real. | **Cualquier** reloj o banda que muestre las notificaciones del celular. |
 | **Esfera Clawdy** (sección 2) | Clawdy y los 3 anillos como esfera, con hora, fecha y batería. Los anillos son un medidor fijo. | Redmi Watch 5 Lite (el formato de esfera es de ese modelo). |
 
 ## ¿Qué funciona en mi reloj?
@@ -37,7 +37,7 @@ tres piezas, y cada reloj usa las que puede:
 
 ```
 App:     PC (Clawdy, servidor en tu WiFi) ◀──HTTP── reloj (vía el celular) cada 3 s
-Avisos:  PC (Clawdy) ──HTTPS──▶ ntfy ──▶ celular (app ntfy) ──Mi Fitness──▶ reloj (vibra)
+Avisos:  PC (Clawdy) ──HTTPS──▶ ntfy ──▶ celular (app Clawdy) ──Mi Fitness──▶ reloj (vibra)
 Esfera:  PC ── Mi Create ──▶ esfera .bin ──Gadgetbridge──▶ reloj (una sola vez)
 ```
 
@@ -47,27 +47,33 @@ Esfera:  PC ── Mi Create ──▶ esfera .bin ──Gadgetbridge──▶ r
 
 ## 1. Avisos en el reloj (lo que vibra)
 
-Necesitas este código de Clawdy (la rama `watch-companion`) corriendo en la PC. El Clawdy que
-tienes instalado todavía no lo trae: hasta que salga en una versión, ciérralo y ábrelo desde
-esta carpeta.
+Para el usuario son 3 pasos:
 
-1. **En la PC**, desde la carpeta del repo:
-   ```powershell
-   python clawdy.py --watch-setup
-   ```
-   Te muestra un **tema** del tipo `clawdy-AbC123…` y manda un aviso de prueba. El tema es
-   tu "contraseña": cualquiera que lo conozca puede leer tus avisos, así que no lo compartas.
-2. **En el celular (Android)**: instala **ntfy** (Play Store o F-Droid), toca **+** y suscríbete
-   al tema (servidor `https://ntfy.sh`). Debería llegarte el aviso *Clawdy está en tu muñeca*.
-   En los ajustes de ntfy, activa la **entrega instantánea** para que los avisos lleguen sin
-   demora, y quítale a ntfy la optimización de batería de Android.
-3. **En Mi Fitness**: Dispositivo → **Notificaciones de apps** → activa **ntfy**. Desde ahí, el
-   reloj vibra con cada aviso.
-4. Abre Clawdy desde el repo (`python clawdy.py`). En su menú deja activadas **Avisar al
-   terminar** y **Avisar cerca del límite**, porque el reloj recibe esos mismos avisos.
-   - *Claude terminó* solo llega si la tarea duró más que lo que elegiste en **Avisar si la
-     tarea tarda más de** (30 s, 1, 2 o 5 min).
-   - Los avisos de límite saltan al **80 %** y al **95 %**, una vez por cada ventana de uso.
+1. **En la PC**, abre el menú de Clawdy → **Ajustes → Conectar el reloj…**. Aparece una ventana
+   con dos códigos QR.
+2. **En el celular (Android)**:
+   - escanea con la cámara el **código chico** para descargar la app **Clawdy** e instálala;
+   - después escanea el **código grande** y ábrelo con Clawdy.
+
+   El celular queda vinculado, el reloj vibra para confirmarlo y la ventana de la PC muestra
+   *✓ Celular conectado*. Si la cámara no abre el enlace, escribe en la app el código que
+   aparece debajo del QR.
+3. **En Mi Fitness** (o la app de tu reloj): **Notificaciones de apps** → activa **Clawdy**.
+
+Desde ahí, mientras Clawdy esté abierto en la PC, el reloj vibra con:
+
+- **Claude terminó.** Solo si la tarea duró más de lo que elegiste en **Avisar si la tarea
+  tarda más de**: 30 s, 1, 2 o 5 min.
+- **Claude te necesita**, cuando pide permiso.
+- **Sesión al 80 %** y **al 95 %**, una vez por cada ventana de uso.
+
+Cada aviso trae tu uso: `5h 72% · sem 40% · Opus 55%`.
+
+La app Android está en [`android/`](../android). GitHub Actions la compila y publica
+`Clawdy-android.apk` en cada versión. Por dentro, la PC le pasa los avisos al celular a través
+de [ntfy](https://ntfy.sh), en un tema privado y difícil de adivinar. El usuario no ve ntfy ni
+tiene que configurarlo. Si ya usas la app ntfy suscrita a ese mismo tema, también sigue
+funcionando.
 
 Otros comandos:
 
@@ -79,8 +85,8 @@ python clawdy.py --watch-test
 python clawdy.py --watch-off
 ```
 
-**Sin pasar por internet:** si tienes tu propio servidor ntfy, usa
-`python clawdy.py --watch-setup http://IP-de-tu-servidor:puerto`.
+Por consola, sin la ventana: `python clawdy.py --watch-setup` muestra el tema. Con un servidor
+ntfy propio, usa `python clawdy.py --watch-setup http://IP-de-tu-servidor:puerto`.
 
 **Qué sale de tu PC:** solo el texto del aviso (título, nombre de la carpeta del proyecto, cuánto
 tardó) y tus porcentajes de uso. No sale código ni conversaciones. Mientras el reloj no esté

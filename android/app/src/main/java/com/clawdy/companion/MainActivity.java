@@ -1,0 +1,212 @@
+package com.clawdy.companion;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.text.InputType;
+import android.widget.EditText;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+/** One screen: "scan the code on your PC" until linked, then the status and a test button. */
+public class MainActivity extends Activity {
+    private static final int BG = 0xFF1C1A17, TXT = 0xFFF5EDE0, DIM = 0xFF9E968C, ORANGE = 0xFFD97757, CARD = 0xFF2B2724;
+    // Apps that pass phone notifications to a watch, most likely first.
+    private static final String[] WATCH_APPS = {"com.xiaomi.wearable", "com.mi.health", "com.huami.watch.hmwatchmanager",
+            "nodomain.freeyourgadget.gadgetbridge", "com.huawei.health", "com.samsung.android.app.watchmanager"};
+
+    private LinearLayout box;
+    private TextView status;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Runnable refresh = new Runnable() {
+        @Override
+        public void run() {
+            if (status != null && Link.load(MainActivity.this) != null) {
+                String s = ListenService.status;
+                status.setText(s == null || s.isEmpty() ? getString(R.string.status_listening) : s);
+            }
+            ui.postDelayed(this, 2000);
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        ListenService.channels(this);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(BG);
+        box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(24);
+        box.setPadding(pad, dp(40), pad, pad);
+        scroll.addView(box);
+        setContentView(scroll);
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        }
+        handle(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handle(intent);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ui.post(refresh);
+    }
+
+    @Override
+    protected void onPause() {
+        ui.removeCallbacks(refresh);
+        super.onPause();
+    }
+
+    private void handle(Intent intent) {
+        Link link = intent != null ? Link.fromUri(intent.getData()) : null;
+        if (link != null) {
+            link.save(this);
+            ListenService.stop(this);
+            ListenService.start(this);
+            link.announce(Build.MANUFACTURER + " " + Build.MODEL);
+            ListenService.notify(this, getString(R.string.linked_title), getString(R.string.linked_text), 2);
+            intent.setData(null);
+        }
+        render();
+        if (Link.load(this) != null) ListenService.start(this);
+    }
+
+    private void render() {
+        box.removeAllViews();
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.ic_launcher);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(96), dp(96));
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        box.addView(logo, lp);
+        text(getString(R.string.app_name), 28, ORANGE, true, Gravity.CENTER, 8);
+
+        Link link = Link.load(this);
+        if (link == null) {
+            text(getString(R.string.scan_title), 20, TXT, true, Gravity.CENTER, 24);
+            text(getString(R.string.scan_steps), 15, DIM, false, Gravity.START, 16);
+            text(getString(R.string.manual_title), 14, DIM, false, Gravity.START, 28);
+            EditText code = new EditText(this);
+            code.setHint("clawdy-…");
+            code.setSingleLine(true);
+            code.setTextColor(TXT);
+            code.setHintTextColor(DIM);
+            code.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            box.addView(code, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+            button(getString(R.string.manual_button), CARD, v -> {
+                String t = code.getText().toString().trim();
+                Link l = Link.fromUri(Uri.parse("clawdy://link?server=" + Uri.encode(Link.DEFAULT_SERVER)
+                        + "&topic=" + Uri.encode(t)));
+                if (l == null) {
+                    Toast.makeText(this, R.string.manual_bad, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                handle(new Intent(Intent.ACTION_VIEW, Uri.parse("clawdy://link?server="
+                        + Uri.encode(l.server) + "&topic=" + Uri.encode(l.topic))));
+            });
+            return;
+        }
+        text(getString(R.string.linked_screen), 20, TXT, true, Gravity.CENTER, 24);
+        status = text(getString(R.string.status_listening), 14, DIM, false, Gravity.CENTER, 6);
+        button(getString(R.string.test_button), ORANGE, v ->
+                ListenService.notify(this, getString(R.string.test_title), getString(R.string.test_text), 3));
+        text(getString(R.string.watch_hint), 14, DIM, false, Gravity.START, 20);
+        button(getString(R.string.open_watch_app), CARD, v -> openWatchApp());
+        PowerManager pm = getSystemService(PowerManager.class);
+        if (pm != null && !pm.isIgnoringBatteryOptimizations(getPackageName())) {
+            text(getString(R.string.battery_hint), 14, DIM, false, Gravity.START, 20);
+            button(getString(R.string.battery_button), CARD, v -> askBattery());
+        }
+        TextView unlink = text(getString(R.string.unlink), 13, DIM, false, Gravity.CENTER, 32);
+        unlink.setOnClickListener(v -> {
+            Link.forget(this);
+            ListenService.stop(this);
+            render();
+        });
+    }
+
+    private void openWatchApp() {
+        for (String pkg : WATCH_APPS) {
+            Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i != null) {
+                startActivity(i);
+                Toast.makeText(this, R.string.open_watch_toast, Toast.LENGTH_LONG).show();
+                return;
+            }
+        }
+        Toast.makeText(this, R.string.no_watch_app, Toast.LENGTH_LONG).show();
+    }
+
+    private void askBattery() {
+        try {
+            Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+        } catch (Exception e) {
+            startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+        }
+    }
+
+    private TextView text(String s, int sp, int color, boolean bold, int gravity, int topDp) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        t.setGravity(gravity);
+        t.setLineSpacing(0, 1.15f);
+        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(topDp);
+        box.addView(t, lp);
+        return t;
+    }
+
+    private void button(String s, int color, View.OnClickListener click) {
+        Button b = new Button(this);
+        b.setText(s);
+        b.setAllCaps(false);
+        b.setTextSize(16);
+        b.setTextColor(Color.WHITE);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(color);
+        bg.setCornerRadius(dp(12));
+        b.setBackground(bg);
+        b.setOnClickListener(click);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
+        lp.topMargin = dp(12);
+        box.addView(b, lp);
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+}
