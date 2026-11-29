@@ -243,13 +243,24 @@ def compile_face(fprj, face_name, face_id):
     outdir = os.path.join(os.path.dirname(fprj), "output")
     os.makedirs(outdir, exist_ok=True)
     # the last argument is what Mi Create itself passes; the watch ignores it
-    try:                                # it may wait for a key at the end: give it some, and a deadline
-        r = subprocess.run([exe, "-b", fprj, outdir, face_name + ".face", "1461256429"], cwd=mc,
-                           input="\n" * 10, capture_output=True, text=True, errors="replace", timeout=180)
-    except subprocess.TimeoutExpired as e:
-        out = (e.stdout or b"")
-        out = out.decode("utf-8", "replace") if isinstance(out, bytes) else out
-        sys.exit("the compiler didn't finish in 3 minutes; it printed:\n" + out[-2000:])
+    # Output goes to a file, not a pipe (a child it starts can't keep us waiting), it gets a few
+    # keystrokes in case it asks for one, and it has 3 minutes.
+    log = os.path.join(outdir, "compile.log")
+    with open(log, "w", encoding="utf-8", errors="replace") as lf:
+        p = subprocess.Popen([exe, "-b", fprj, outdir, face_name + ".face", "1461256429"], cwd=mc,
+                             stdin=subprocess.PIPE, stdout=lf, stderr=subprocess.STDOUT)
+        try:
+            p.communicate(input=b"\n" * 10, timeout=180)
+        except subprocess.TimeoutExpired:
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], capture_output=True)
+            p.kill()
+            sys.exit("the compiler didn't finish in 3 minutes:\n" + open(log, errors="replace").read()[-2000:])
+
+    class r:                            # what the code below reads
+        stdout = open(log, encoding="utf-8", errors="replace").read()
+        stderr = ""
+        returncode = p.returncode
     print(r.stdout[-2000:], r.stderr[-2000:])
     if "No Errors" not in r.stdout and not os.path.exists(os.path.join(outdir, face_name + ".face")):
         sys.exit("compile failed (exit %s)" % r.returncode)

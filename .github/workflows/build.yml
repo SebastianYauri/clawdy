@@ -446,23 +446,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Build the face with EasyFace's Gen2 compiler
+      - name: Build the face with Mi Create's compiler
         shell: pwsh
-        run: |
-          python -m pip install pillow
-          $zip = "$env:RUNNER_TEMP\easyface.zip"
-          Invoke-WebRequest "https://github.com/m0tral/EasyFace/releases/download/v4.51/EasyFace_Gen2_CompilerV451.zip" -OutFile $zip
-          Expand-Archive $zip "$env:RUNNER_TEMP\easyface"
-          Get-ChildItem -Recurse "$env:RUNNER_TEMP\easyface" | Select-Object -First 40 FullName
-          $exe = (Get-ChildItem -Recurse "$env:RUNNER_TEMP\easyface" -Filter "*ompile*.exe" | Select-Object -First 1).FullName
-          Write-Host "compiler: $exe"
-          $env:CLAWDY_FACE_COMPILER = $exe
-          python watch/face/make_clawdy_live.py --compile
-          python watch/face/make_clawdy_live.py --safe --compile
-          New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item watch/face/build/Clawdy_Live/output/Clawdy_Live.bin dist/
-          Copy-Item watch/face/build/Clawdy_Live_Safe/output/Clawdy_Live_Safe.bin dist/
-          Get-ChildItem dist
+        run: ./watch/face/ci_build_face.ps1
       - uses: actions/upload-artifact@v5
         with:
           name: watchface
