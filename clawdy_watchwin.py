@@ -23,8 +23,13 @@ BG, CARD, TXT, DIM, ORANGE, GREEN = "#1c1a17", "#26221f", "#f5ede0", "#9e968c", 
 _open = None
 
 
-def deep_link(w):
-    return "clawdy://link?server=%s&topic=%s" % (urllib.parse.quote(w["server"], safe=""), w["topic"])
+def deep_link(w, pc=None):
+    """What the big QR holds: the notices' topic and, for the live screen, this PC's address
+    on the home network (the phone shows Clawdy and the bars while it's on the same Wi-Fi)."""
+    link = "clawdy://link?server=%s&topic=%s" % (urllib.parse.quote(w["server"], safe=""), w["topic"])
+    if pc:
+        link += "&pc=" + urllib.parse.quote(pc, safe="")
+    return link
 
 
 def linked_phone(w, since):
@@ -71,6 +76,7 @@ def open_window(root, family="Segoe UI"):
         except tk.TclError:
             _open = None
     w = clawdy_watch.settings() or clawdy_watch.setup()
+    pc = clawdy_watch.app_url(clawdy_watch.app_setup())    # the live screen asks this PC directly
     win = _open = tk.Toplevel(root)
     win.title(tr("watchwin.title"))
     win.configure(bg=BG)
@@ -100,7 +106,7 @@ def open_window(root, family="Segoe UI"):
     label(tr("watchwin.step2"), 10, TXT, pady=(14, 6))
     big = tk.Canvas(win, width=240, height=240, bg=BG, highlightthickness=0)
     big.pack()
-    draw_qr(big, deep_link(w), 0, 0, 240)
+    draw_qr(big, deep_link(w, pc), 0, 0, 240)
     label(tr("watchwin.manual", topic=w["topic"]), 8, DIM, pady=(6, 0))
 
     # step 3: let the watch show it

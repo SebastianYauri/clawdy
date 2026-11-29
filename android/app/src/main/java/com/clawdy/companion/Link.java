@@ -19,10 +19,12 @@ final class Link {
 
     final String server;
     final String topic;
+    final String pc;          // this PC on the home network, for the live screen (may be null)
 
-    Link(String server, String topic) {
+    Link(String server, String topic, String pc) {
         this.server = server;
         this.topic = topic;
+        this.pc = pc;
     }
 
     /** clawdy://link?server=https://ntfy.sh&topic=clawdy-xxxx, or null if it isn't one of ours. */
@@ -33,18 +35,21 @@ final class Link {
         if (server == null || topic == null || !TOPIC.matcher(topic).matches()) return null;
         if (!server.startsWith("https://") && !server.startsWith("http://")) return null;
         while (server.endsWith("/")) server = server.substring(0, server.length() - 1);
-        return new Link(server, topic);
+        String pc = uri.getQueryParameter("pc");
+        if (pc != null && !pc.startsWith("http://") && !pc.startsWith("https://")) pc = null;
+        return new Link(server, topic, pc);
     }
 
     static Link load(Context c) {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String server = p.getString("server", null), topic = p.getString("topic", null);
-        return server != null && topic != null ? new Link(server, topic) : null;
+        return server != null && topic != null ? new Link(server, topic, p.getString("pc", null)) : null;
     }
 
     void save(Context c) {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putString("server", server).putString("topic", topic).remove("last_id").apply();
+                .putString("server", server).putString("topic", topic).putString("pc", pc)
+                .remove("last_id").apply();
     }
 
     static void forget(Context c) {

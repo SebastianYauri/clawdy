@@ -2059,6 +2059,7 @@ class Widget:
         try:
             import clawdy_watchwin
             clawdy_watchwin.open_window(self.root, self.fam)
+            clawdy_watch.serve(self.watch_snapshot)      # the phone's live screen asks this PC
         except Exception as e:
             self.log("watch", e)
 

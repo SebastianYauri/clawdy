@@ -25,6 +25,14 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+
 /** One screen: "scan the code on your PC" until linked, then the status and a test button. */
 public class MainActivity extends Activity {
     private static final int BG = 0xFF1C1A17, TXT = 0xFFF5EDE0, DIM = 0xFF9E968C, ORANGE = 0xFFD97757, CARD = 0xFF2B2724;
@@ -34,7 +42,16 @@ public class MainActivity extends Activity {
 
     private LinearLayout box;
     private TextView status;
+    private LiveView live;
+    private volatile boolean polling;
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Runnable anim = new Runnable() {
+        @Override
+        public void run() {
+            if (live != null) live.step();
+            ui.postDelayed(this, 320);
+        }
+    };
     private final Runnable refresh = new Runnable() {
         @Override
         public void run() {
@@ -78,12 +95,61 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         ui.post(refresh);
+        ui.post(anim);
+        startPolling();
     }
 
     @Override
     protected void onPause() {
         ui.removeCallbacks(refresh);
+        ui.removeCallbacks(anim);
+        polling = false;
         super.onPause();
+    }
+
+    /** While the screen is open, ask the PC what Claude Code is doing every 3 seconds. */
+    private void startPolling() {
+        if (polling) return;
+        polling = true;
+        new Thread(() -> {
+            while (polling) {
+                Link link = Link.load(this);
+                final LiveView view = live;
+                if (link == null || view == null) {
+                    sleep(1000);
+                    continue;
+                }
+                if (link.pc == null) {
+                    ui.post(() -> view.offline(getString(R.string.live_rescan)));
+                    sleep(3000);
+                    continue;
+                }
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(link.pc).openConnection();
+                    c.setConnectTimeout(2500);
+                    c.setReadTimeout(2500);
+                    StringBuilder b = new StringBuilder();
+                    try (BufferedReader r = new BufferedReader(
+                            new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = r.readLine()) != null) b.append(line);
+                    }
+                    c.disconnect();
+                    final JSONObject snap = new JSONObject(b.toString());
+                    ui.post(() -> view.update(snap));
+                } catch (Exception e) {
+                    ui.post(() -> view.offline(getString(R.string.live_offline)));
+                }
+                sleep(3000);
+            }
+        }, "clawdy-live").start();
+    }
+
+    private static void sleep(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException ignored) {
+        }
     }
 
     private void handle(Intent intent) {
@@ -102,14 +168,21 @@ public class MainActivity extends Activity {
 
     private void render() {
         box.removeAllViews();
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.ic_launcher);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(96), dp(96));
-        lp.gravity = Gravity.CENTER_HORIZONTAL;
-        box.addView(logo, lp);
-        text(getString(R.string.app_name), 28, ORANGE, true, Gravity.CENTER, 8);
-
+        live = null;
         Link link = Link.load(this);
+        if (link != null) {                    // Clawdy, live, as on the PC
+            live = new LiveView(this);
+            box.addView(live, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+        } else {
+            ImageView logo = new ImageView(this);
+            logo.setImageResource(R.drawable.ic_launcher);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(96), dp(96));
+            lp.gravity = Gravity.CENTER_HORIZONTAL;
+            box.addView(logo, lp);
+            text(getString(R.string.app_name), 28, ORANGE, true, Gravity.CENTER, 8);
+        }
+
         if (link == null) {
             text(getString(R.string.scan_title), 20, TXT, true, Gravity.CENTER, 24);
             text(getString(R.string.scan_steps), 15, DIM, false, Gravity.START, 16);
@@ -135,8 +208,7 @@ public class MainActivity extends Activity {
             });
             return;
         }
-        text(getString(R.string.linked_screen), 20, TXT, true, Gravity.CENTER, 24);
-        status = text(getString(R.string.status_listening), 14, DIM, false, Gravity.CENTER, 6);
+        status = text(getString(R.string.status_listening), 13, DIM, false, Gravity.CENTER, 12);
         button(getString(R.string.test_button), ORANGE, v ->
                 ListenService.notify(this, getString(R.string.test_title), getString(R.string.test_text), 3));
         text(getString(R.string.watch_hint), 14, DIM, false, Gravity.START, 20);

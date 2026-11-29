@@ -60,6 +60,9 @@ Para el usuario son 3 pasos:
    aparece debajo del QR.
 3. **En Mi Fitness** (o la app de tu reloj): **Notificaciones de apps** → activa **Clawdy**.
 
+La app también muestra a **Clawdy animado con las 3 barritas en vivo**, como en la PC, siempre
+que el celular esté en el mismo WiFi que la PC.
+
 Desde ahí, mientras Clawdy esté abierto en la PC, el reloj vibra con:
 
 - **Claude terminó.** Solo si la tarea duró más de lo que elegiste en **Avisar si la tarea

@@ -24,4 +24,7 @@
     <string name="manual_title">¿La cámara no abrió el enlace? Escribe el código que aparece bajo el QR:</string>
     <string name="manual_button">Conectar</string>
     <string name="manual_bad">Ese código no parece correcto: empieza con clawdy-</string>
+    <string name="live_waiting">Conectando con tu PC…</string>
+    <string name="live_offline">📡 No veo tu PC: ¿mismo WiFi y Clawdy abierto?</string>
+    <string name="live_rescan">Escanea otra vez el código de tu PC para ver a Clawdy en vivo</string>
 </resources>
