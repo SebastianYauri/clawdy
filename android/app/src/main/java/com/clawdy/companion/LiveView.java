@@ -139,7 +139,7 @@ public class LiveView extends View {
         frameOps = ops;
         frameCx = f.optDouble("cx", 52);
         frameCy = f.optDouble("cy", 54);
-        frameR = f.optDouble("r", 48) + 6;
+        frameR = f.optDouble("r", 48) * 0.62;          // Clawdy and its props, not the whole porthole
         frameAt = System.currentTimeMillis();
         invalidate();
     }
@@ -151,7 +151,7 @@ public class LiveView extends View {
     /** Draw the PC's frame in Clawdy's spot; false when there's no fresh one (then the built-in crab). */
     private boolean drawMirror(Canvas c, float w, float cell) {
         if (frameOps == null || "offline".equals(state) || System.currentTimeMillis() - frameAt > 4000) return false;
-        float side = Math.min(w, 11 * cell);
+        float side = Math.min(w, 12.5f * cell);
         float k = (float) (side / (2 * frameR));
         float ox = w / 2 - (float) (frameCx * k), oy = cell * 6.8f - (float) (frameCy * k);
         Paint p = new Paint();                       // crisp pixel blocks, no seams between them
