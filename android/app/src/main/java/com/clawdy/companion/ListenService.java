@@ -87,6 +87,7 @@ public class ListenService extends Service {
             running = true;
             thread = new Thread(this::loop, "clawdy-listen");
             thread.start();
+            new Thread(this::watchFace, "clawdy-face").start();
         }
         return START_STICKY;
     }
@@ -144,6 +145,62 @@ public class ListenService extends Service {
             wait = Math.min(wait * 2, 60000);
         }
         running = false;
+    }
+
+    /**
+     * For the Clawdy Live watch face: every 10 s ask the PC (same Wi-Fi) what Claude Code is doing
+     * and, when it changed, pass it to the watch as weather through Gadgetbridge (Weather.java).
+     */
+    private void watchFace() {
+        String sent = "";
+        int fails = 0;
+        while (running) {
+            Link link = Link.load(this);
+            if (link != null && link.pc != null) {
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(link.pc).openConnection();
+                    c.setConnectTimeout(4000);
+                    c.setReadTimeout(4000);
+                    StringBuilder b = new StringBuilder();
+                    try (BufferedReader r = new BufferedReader(
+                            new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
+                        String l;
+                        while ((l = r.readLine()) != null) b.append(l);
+                    }
+                    c.disconnect();
+                    JSONObject snap = new JSONObject(b.toString());
+                    JSONObject d = new JSONObject();
+                    d.put("state", snap.optString("state", "idle"));
+                    JSONArray rings = snap.optJSONArray("rings");
+                    String[] keys = {"s", "w", "m"};
+                    for (int i = 0; i < 3; i++) {
+                        JSONObject r = rings != null ? rings.optJSONObject(i) : null;
+                        d.put(keys[i], r != null ? r.optDouble("pct", 0) : 0);
+                    }
+                    String now = d.toString();
+                    if (!now.equals(sent)) {
+                        Weather.send(this, d);
+                        sent = now;
+                    }
+                    fails = 0;
+                } catch (Exception e) {
+                    if (++fails == 3 && !sent.isEmpty()) {          // the PC went away: say so on the watch
+                        try {
+                            JSONObject d = new JSONObject(sent);
+                            d.put("state", "offline");
+                            Weather.send(this, d);
+                            sent = d.toString();
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+            }
+            try {
+                Thread.sleep(10000);
+            } catch (InterruptedException e) {
+                break;
+            }
+        }
     }
 
     private void handle(String line) {
