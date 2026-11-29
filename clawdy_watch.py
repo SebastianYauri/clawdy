@@ -1,24 +1,35 @@
-"""Clawdy on your wrist: the same notices the widget shows (Claude finished, Claude needs your
-permission, a limit is close) are also pushed to your phone through ntfy (https://ntfy.sh),
-and the phone mirrors them to the watch, which vibrates.
+"""Clawdy on your wrist, two independent ways, both off until you turn them on.
 
-Works with any watch that shows phone notifications (it was made for the Redmi Watch 5 Lite,
-which can't run third-party apps). Off until you run `clawdy --watch-setup`.
+Notices: what the widget announces (Claude finished, Claude needs your permission, a limit is
+close) is also pushed to your phone through ntfy (https://ntfy.sh); the phone mirrors it to
+any watch or band, which vibrates. For watches that can't run apps.
 
     clawdy --watch-setup [server]   pick a private topic (default server https://ntfy.sh)
     clawdy --watch-test             send a test notice
     clawdy --watch-off              stop sending
 
-Only what you'd see in the notice leaves your computer: the title, the project folder's name
-and your usage percentages. Nothing is sent while it's off.
+The watch app (watch/vela, for Xiaomi watches with HyperOS / Vela that run quick apps) asks the
+widget for the usage rings and what Claude Code is doing, over your home network:
+`GET http://<this PC>:<port>/clawdy?k=<token>` answers a small JSON.
+
+    clawdy --watch-app [app folder]   turn it on; with the folder, write its src/config.js
+    clawdy --watch-app-off            turn it off
+
+Only what you'd see on the watch leaves your computer: the state, the project folder's name,
+the permission being asked and your usage percentages.
 """
+import json
 import os
 import secrets
+import socket
 import threading
+import time
+import urllib.parse
 import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import clawdy_system as cs
-from clawdy_i18n import t as tr
+from clawdy_i18n import LANG, t as tr
 from clawdy_version import VERSION
 
 DEFAULT_SERVER = "https://ntfy.sh"
@@ -109,10 +120,175 @@ def off():
     cs.update_config(watch=None)
 
 
+# ------------------------------------------------------------------ the watch app's server
+
+APP_PORT = 47647
+
+
+def app_settings():
+    """{"port", "token"} when the watch app is turned on, else None."""
+    a = cs.load_config().get("watch_app")
+    if isinstance(a, dict) and a.get("token"):
+        return {"port": int(a.get("port") or APP_PORT), "token": str(a["token"]), "ip": a.get("ip")}
+    return None
+
+
+def app_setup(port=None, ip=None):
+    old = app_settings() or {}
+    a = {"port": int(port or old.get("port") or APP_PORT), "token": old.get("token") or secrets.token_hex(8),
+         "ip": ip or old.get("ip")}
+    cs.update_config(watch_app=a)
+    return a
+
+
+def lan_ips():
+    """This computer's IPv4 addresses, likeliest home-network one first: private ranges, then
+    link-local (some routers hand those out), then the rest (VPNs such as Hamachi or Radmin)."""
+    found = []
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("8.8.8.8", 53))          # the default route's address; nothing is sent
+        found.append(s.getsockname()[0])
+    except OSError:
+        pass
+    finally:
+        s.close()
+    try:
+        found += [i[4][0] for i in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)]
+    except OSError:
+        pass
+
+    def rank(ip):
+        if ip.startswith(("192.168.", "10.")) or (ip.startswith("172.") and 16 <= int(ip.split(".")[1]) <= 31):
+            return 0
+        return 1 if ip.startswith("169.254.") else 2
+
+    out = []
+    for ip in sorted(found, key=rank):
+        if ip not in out and not ip.startswith("127."):
+            out.append(ip)
+    return out or ["127.0.0.1"]
+
+
+def lan_ip():
+    a = app_settings() or {}
+    return a.get("ip") or lan_ips()[0]
+
+
+def app_url(a=None):
+    a = a or app_settings()
+    return "http://%s:%d/clawdy?k=%s" % (a.get("ip") or lan_ips()[0], a["port"], a["token"]) if a else None
+
+
+class _Handler(BaseHTTPRequestHandler):
+    provider = None
+    token = ""
+
+    def do_GET(self):
+        url = urllib.parse.urlsplit(self.path)
+        key = urllib.parse.parse_qs(url.query).get("k", [""])[0]
+        if url.path.rstrip("/") != "/clawdy" or not secrets.compare_digest(key, self.token):
+            self.send_response(404)
+            self.end_headers()
+            return
+        try:
+            body, code = json.dumps(self.provider(), ensure_ascii=False, separators=(",", ":")), 200
+        except Exception as e:  # never take the widget down for the watch
+            body, code = json.dumps({"v": 1, "error": str(e)[:80]}), 500
+        body = body.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+_server = None
+
+
+def serve(provider):
+    """Answer the watch app in the background (no-op while it's off). `provider()` returns
+    the snapshot to send. Returns the URL, or None."""
+    global _server
+    a = app_settings()
+    if not a:
+        return None
+    if not _server:
+        handler = type("Handler", (_Handler,), {"provider": staticmethod(provider), "token": a["token"]})
+        try:
+            _server = ThreadingHTTPServer(("0.0.0.0", a["port"]), handler)
+        except OSError:
+            return None                     # the port is taken
+        _server.daemon_threads = True
+        threading.Thread(target=_server.serve_forever, daemon=True).start()
+    return app_url(a)
+
+
+def stop():
+    global _server
+    if _server:
+        _server.shutdown()
+        _server.server_close()
+        _server = None
+
+
+def snapshot(state, sessions, bars, until=None, label=None):
+    """The watch app's view: what Claude Code is doing, when it last finished and last asked
+    for permission (the watch buzzes when these move), and up to three usage rings.
+    `sessions` are the hook's per-session state dicts."""
+    done = ask = 0
+    ask_text = where = None
+    latest = 0
+    for s in sessions:
+        done = max(done, s.get("done", 0))
+        if s.get("ask_kind") == "permission" and s.get("ask", 0) > ask:
+            ask, ask_text = s["ask"], s.get("ask_text")
+        if s.get("cwd") and s.get("ts", 0) > latest:
+            latest, where = s["ts"], os.path.basename(os.path.normpath(s["cwd"]))
+    rings = [{"k": _short(name), "pct": round(float(p), 1), "reset": until(reset) if until and reset else None}
+             for name, p, reset in (bars or [])[:3]]
+    return {"v": 1, "now": round(time.time()), "state": state or "idle",
+            "label": label(state) if label and state else None,
+            "done": round(done), "ask": round(ask), "ask_text": ask_text, "where": where, "rings": rings,
+            "lang": LANG}
+
+
+def write_vela_config(folder, url):
+    """src/config.js of the quick app, so the watch knows where to ask."""
+    path = os.path.join(folder, "src", "config.js")
+    if not os.path.isdir(os.path.dirname(path)):
+        raise OSError("not a Clawdy watch app folder: %s" % folder)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("// Written by `clawdy --watch-app`: where the watch asks for Clawdy's state.\n")
+        f.write("export default { url: %s }\n" % json.dumps(url))
+    return path
+
+
 def main(argv):
     """The --watch-* commands. Prints for a console build; returns the exit code."""
     out, ok = [], True
-    if "--watch-off" in argv:
+    if "--watch-app-off" in argv:
+        cs.update_config(watch_app=None)
+        out.append(tr("watch.app_off"))
+    elif "--watch-app" in argv:
+        i = argv.index("--watch-app")
+        ip = argv[argv.index("--ip") + 1] if "--ip" in argv and argv.index("--ip") + 1 < len(argv) else None
+        url = app_url(app_setup(ip=ip))
+        out.append(tr("watch.app_ready", url=url))
+        others = [x for x in lan_ips() if x != lan_ip()]
+        if others:
+            out.append(tr("watch.app_other_ips", ips=", ".join(others)))
+        if i + 1 < len(argv) and not argv[i + 1].startswith("--"):
+            try:
+                out.append(tr("watch.app_config", path=write_vela_config(argv[i + 1], url)))
+            except OSError as e:
+                ok = False
+                out.append(str(e))
+    elif "--watch-off" in argv:
         off()
         out.append(tr("watch.off"))
     elif "--watch-setup" in argv:

@@ -1,0 +1,346 @@
+<template>
+  <div class="page" style="height: {{height}}px;" onclick="refreshNow">
+
+    <!-- Round watches (Watch S1 Pro, S3, S4, S5, H1) and rectangular ones (Redmi Watch 5/6,
+         Band 8 Pro, Band 9 Pro): Clawdy inside the three rings. -->
+    <stack if="{{shape !== 'pill-shaped'}}" class="rings">
+      <progress class="ring ring0" type="arc" percent="{{r0.pct}}" style="color: {{r0.color}};"></progress>
+      <progress class="ring ring1" type="arc" percent="{{r1.pct}}" style="color: {{r1.color}};"></progress>
+      <progress class="ring ring2" type="arc" percent="{{r2.pct}}" style="color: {{r2.color}};"></progress>
+      <div class="inside">
+        <image class="clawdy" src="{{frame}}"></image>
+        <text class="state" style="color: {{stateColor}};">{{stateText}}</text>
+        <div class="pcts">
+          <text class="pct" for="{{rows}}" style="color: {{$item.color}};">{{$item.pct}}</text>
+        </div>
+      </div>
+    </stack>
+    <div if="{{shape === 'rect'}}" class="below">
+      <text class="detail">{{detail}}</text>
+    </div>
+
+    <!-- Long narrow bands (Smart Band 9, Band 10): Clawdy on top, three bars below. -->
+    <div if="{{shape === 'pill-shaped'}}" class="pill">
+      <image class="clawdy-big" src="{{frame}}"></image>
+      <text class="state-big" style="color: {{stateColor}};">{{stateText}}</text>
+      <div class="bar" for="{{rows}}">
+        <div class="bar-head">
+          <text class="bar-name">{{$item.k}}</text>
+          <text class="bar-pct" style="color: {{$item.color}};">{{$item.text}}</text>
+        </div>
+        <progress class="bar-line" type="horizontal" percent="{{$item.pct}}" style="color: {{$item.color}};"></progress>
+      </div>
+      <text class="detail-pill">{{detail}}</text>
+    </div>
+  </div>
+</template>
+
+<script>
+import device from '@system.device'
+import vibrator from '@system.vibrator'
+import fetch from '@system.fetch'
+import interconnect from '@system.interconnect'
+import config from '../../config.js'
+import FRAMES from '../../common/frames.js'
+import { layoutFor, react, shownState, ringRows, words, GREEN } from '../../common/logic.js'
+
+const POLL_MS = 3000          // ask the PC this often while the app is open
+const FRAME_MS = 350          // Clawdy's animation speed
+const OFFLINE_AFTER = 3       // failed requests in a row before showing "offline"
+const EMPTY = { k: '', pct: 0, text: '', color: GREEN, reset: '' }
+
+export default {
+  private: {
+    shape: 'circle',
+    height: 480,
+    frame: '/common/clawdy/idle_0.png',
+    stateText: '',
+    stateColor: '#f5ede0',
+    detail: '',
+    rows: [],
+    r0: EMPTY,
+    r1: EMPTY,
+    r2: EMPTY
+  },
+
+  onInit() {
+    this.snap = null
+    this.mem = null
+    this.fails = 0
+    this.online = false
+    this.state = 'idle'
+    this.tick = 0
+    this.lang = config.lang || 'es'
+    this.render()
+    const self = this
+    try {
+      device.getInfo({
+        success(info) {
+          const l = layoutFor(info)
+          self.shape = l.shape
+          self.height = l.height
+        }
+      })
+    } catch (e) {}
+    if (!config.url) this.listenToPhone()
+  },
+
+  onShow() {
+    this.start()
+  },
+
+  onHide() {
+    this.stop()
+  },
+
+  onDestroy() {
+    this.stop()
+  },
+
+  start() {
+    this.stop()
+    const self = this
+    this.anim = setInterval(function () { self.nextFrame() }, FRAME_MS)
+    if (config.url) {
+      this.poll()
+      this.timer = setInterval(function () { self.poll() }, POLL_MS)
+    }
+  },
+
+  stop() {
+    if (this.anim) clearInterval(this.anim)
+    if (this.timer) clearInterval(this.timer)
+    this.anim = this.timer = null
+  },
+
+  refreshNow() {
+    if (config.url) this.poll()
+  },
+
+  // ------------------------------------------------------------ data in
+
+  poll() {
+    const self = this
+    if (!fetch || !fetch.fetch) {
+      this.failed()
+      return
+    }
+    fetch.fetch({
+      url: config.url,
+      responseType: 'json',
+      success(res) {
+        let d = res && res.data
+        if (typeof d === 'string') {
+          try { d = JSON.parse(d) } catch (e) { d = null }
+        }
+        if (res && res.code === 200 && d && d.v) self.apply(d)
+        else self.failed()
+      },
+      fail() {
+        self.failed()
+      }
+    })
+  },
+
+  // Bands without system.fetch: an Android bridge app can forward the same JSON (see README).
+  listenToPhone() {
+    const self = this
+    try {
+      const conn = interconnect.instance()
+      conn.onmessage = function (m) {
+        let d = m && m.data
+        if (typeof d === 'string') {
+          try { d = JSON.parse(d) } catch (e) { d = null }
+        }
+        if (d && d.v) self.apply(d)
+      }
+      conn.onclose = function () { self.failed() }
+    } catch (e) {
+      this.state = 'offline'
+      this.render()
+    }
+  },
+
+  apply(snap) {
+    this.fails = 0
+    this.online = true
+    if (snap.lang) this.lang = snap.lang
+    const r = react(this.mem, snap)
+    this.mem = r.mem
+    this.snap = snap
+    if (r.buzz) this.buzz(r.buzz)
+    this.state = shownState(snap, true)
+    if (r.why === 'permission') this.state = 'notification'
+    this.render()
+  },
+
+  failed() {
+    this.fails += 1
+    if (this.fails >= OFFLINE_AFTER && this.online !== false) {
+      this.online = false
+      this.state = 'offline'
+      this.render()
+    } else if (!this.snap) {
+      this.state = 'offline'
+      this.render()
+    }
+  },
+
+  buzz(mode) {
+    try {
+      vibrator.vibrate({ mode: mode })
+    } catch (e) {}
+  },
+
+  // ------------------------------------------------------------ drawing
+
+  nextFrame() {
+    this.tick += 1
+    const n = FRAMES[this.state] || 1
+    this.frame = '/common/clawdy/' + this.state + '_' + (this.tick % n) + '.png'
+  },
+
+  render() {
+    const w = words(this.lang)
+    const snap = this.snap
+    const rows = ringRows(snap)
+    this.rows = rows
+    this.r0 = rows[0] || EMPTY
+    this.r1 = rows[1] || EMPTY
+    this.r2 = rows[2] || EMPTY
+    if (!config.url && !snap) {
+      this.stateText = w.setup
+    } else {
+      this.stateText = w[this.state] || w.idle
+    }
+    this.stateColor = this.state === 'notification' || this.state === 'error' ? '#f2c440'
+      : this.state === 'happy' ? '#73c773' : this.state === 'offline' ? '#968e84' : '#f5ede0'
+    let detail = ''
+    if (snap && this.state === 'notification' && snap.ask_text) detail = snap.ask_text
+    else if (snap && snap.where) detail = snap.where
+    if (rows.length && rows[0].reset) detail += (detail ? ' · ' : '') + rows[0].k + ': ' + rows[0].reset
+    this.detail = detail
+    this.nextFrame()
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 480px;
+  flex-direction: column;
+  align-items: center;
+  background-color: #000000;
+}
+
+/* ---- rings (round and rectangular screens) ---- */
+.rings {
+  width: 480px;
+  height: 480px;
+}
+.ring {
+  width: 480px;
+  height: 480px;
+  layer-color: #34302b;
+  start-angle: 0;
+  total-angle: 360deg;
+  center-x: 240px;
+  center-y: 240px;
+}
+.ring0 {
+  stroke-width: 26px;
+  radius: 218px;
+}
+.ring1 {
+  stroke-width: 26px;
+  radius: 186px;
+}
+.ring2 {
+  stroke-width: 26px;
+  radius: 154px;
+}
+.inside {
+  width: 480px;
+  height: 480px;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 124px;
+}
+.clawdy {
+  width: 176px;
+  height: 136px;
+}
+.state {
+  font-size: 34px;
+  margin-top: 0px;
+  text-align: center;
+}
+.pcts {
+  flex-direction: row;
+  justify-content: center;
+  margin-top: 2px;
+}
+.pct {
+  font-size: 30px;
+  margin-left: 12px;
+  margin-right: 12px;
+}
+.below {
+  width: 440px;
+  flex-direction: column;
+  align-items: center;
+}
+.detail {
+  font-size: 26px;
+  color: #968e84;
+  text-align: center;
+  margin-top: 8px;
+}
+
+/* ---- long narrow bands ---- */
+.pill {
+  width: 480px;
+  flex-direction: column;
+  align-items: center;
+  padding: 60px 48px;
+}
+.clawdy-big {
+  width: 352px;
+  height: 272px;
+}
+.state-big {
+  font-size: 64px;
+  margin-top: 12px;
+  margin-bottom: 24px;
+  text-align: center;
+}
+.bar {
+  width: 384px;
+  flex-direction: column;
+  margin-top: 28px;
+}
+.bar-head {
+  width: 384px;
+  flex-direction: row;
+  justify-content: space-between;
+}
+.bar-name {
+  font-size: 52px;
+  color: #f5ede0;
+}
+.bar-pct {
+  font-size: 52px;
+}
+.bar-line {
+  width: 384px;
+  stroke-width: 30px;
+  layer-color: #34302b;
+  margin-top: 10px;
+}
+.detail-pill {
+  font-size: 40px;
+  color: #968e84;
+  text-align: center;
+  margin-top: 36px;
+}
+</style>

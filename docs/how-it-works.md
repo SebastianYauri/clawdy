@@ -112,7 +112,10 @@ Clawdy talks to exactly two places:
 Only if you turn it on with `clawdy --watch-setup`, it also posts its notices
 (*Claude finished*, *Claude needs you*, *a limit is close*: the title, the
 project folder's name and your usage percentages) to an [ntfy](https://ntfy.sh)
-topic, so your phone and watch get them too. See
+topic, so your phone and watch get them too. And only if you turn it on with
+`clawdy --watch-app`, it answers the Clawdy watch app (Xiaomi watches with
+HyperOS / Vela) on port 47647 of your home network, behind a random key: the
+state, the project folder's name and your usage percentages. See
 [watch/README.md](../watch/README.md).
 
 There is no telemetry, analytics or server of its own.

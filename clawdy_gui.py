@@ -783,6 +783,8 @@ class Widget:
         self.next_trip = time.time() + (float(soon) if soon else random.uniform(*TRIP_EVERY))
         self._walk_clock = time.perf_counter()
         self.tray = Tray(self, cs.resource("assets", "icon.png")) if not demo else None
+        if not demo:
+            self.root.after(1500, self.watch_app_loop)
 
         self.fam = self.pick_font(["Segoe UI", "DejaVu Sans", "Helvetica Neue", "Helvetica"])
         self.mono = self.pick_font(["Consolas", "DejaVu Sans Mono", "Menlo", "Courier"])
@@ -2050,6 +2052,24 @@ class Widget:
                 clawdy_watch.send(tr("task.done_title", who=who),
                                   tr("task.done_body", where=where, t=duration(s["took"])), "done",
                                   bars(self.st.data) if self.st.data else None)
+
+    def watch_app_loop(self):
+        """Answer the Xiaomi watch app while it's turned on (`clawdy --watch-app`)."""
+        try:
+            if clawdy_watch.app_settings():
+                clawdy_watch.serve(self.watch_snapshot)
+            else:
+                clawdy_watch.stop()
+        except Exception:
+            pass
+        self.root.after(15000, self.watch_app_loop)
+
+    def watch_snapshot(self):
+        """Called from the server's thread: only reads files and the last usage."""
+        now = time.time()
+        return clawdy_watch.snapshot(read_sessions(now)[0], sessions.open_sessions(now),
+                                     bars(self.st.data) if self.st.data else [], until,
+                                     lambda s: label(s, short=True))
 
     def announce(self, title, body, sound, short, color):
         cs.notify(title, body, self.tray)

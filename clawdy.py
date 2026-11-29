@@ -14,6 +14,8 @@
     clawdy.py --watch-setup [server]  also send notices to your phone and watch (via ntfy)
     clawdy.py --watch-test  send a test notice to the watch
     clawdy.py --watch-off   stop sending notices to the watch
+    clawdy.py --watch-app [app folder]  let the Xiaomi watch app ask for usage and state
+    clawdy.py --watch-app-off  stop answering the watch app
 """
 import os
 import sys
@@ -84,7 +86,7 @@ def main(argv):
             pass
         return 0
 
-    if any(a in argv for a in ("--watch-setup", "--watch-test", "--watch-off")):
+    if any(a in argv for a in ("--watch-setup", "--watch-test", "--watch-off", "--watch-app", "--watch-app-off")):
         import clawdy_watch
         return clawdy_watch.main(argv)
 

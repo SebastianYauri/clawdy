@@ -1,19 +1,47 @@
-# Clawdy en el reloj (Redmi Watch 5 Lite)
+# Clawdy en el reloj (Xiaomi / Redmi con HyperOS)
 
-El Redmi Watch 5 Lite **no puede instalar apps** (no usa Xiaomi Vela, solo acepta esferas y
-muestra las notificaciones del celular). Por eso Clawdy llega al reloj de dos formas:
+Clawdy sigue haciendo su trabajo en la PC, y el reloj solo muestra lo que la PC le pasa. Hay
+tres piezas, y cada reloj usa las que puede:
 
-| Parte | Qué hace | Se actualiza |
+| Pieza | Qué hace | Para qué relojes |
 |---|---|---|
-| **Esfera Clawdy** | Clawdy dentro de los 3 anillos (5 h, semanal, semanal por modelo), hora, fecha y batería. También hay una versión oscura para la noche o la pantalla siempre encendida. | Los anillos son un **medidor fijo** (verde hasta 70 %, amarillo hasta 90 %, rojo después). La hora, la fecha y la batería sí cambian. |
-| **Avisos de Clawdy** | La PC manda un aviso al celular por [ntfy](https://ntfy.sh) y el reloj **vibra** y lo muestra: *Claude terminó*, *Claude te necesita (permiso)*, *Sesión (5h) al 80 %*. Cada aviso trae tu uso real: `5h 72% · sem 40% · Opus 55%`. | En vivo, mientras Clawdy esté abierto en la PC. |
+| **App Clawdy** ([vela/](vela/README.md)) | Los 3 anillos **en vivo** (5 h, semanal, semanal por modelo; verde, amarillo desde 70 %, rojo desde 90 %), lo que hace Claude Code con Clawdy animado, y **vibra** cuando termina, pide permiso o un anillo cambia de color. | Relojes con Xiaomi Vela que aceptan quick apps y pueden pedir datos por red. |
+| **Avisos de Clawdy** (sección 1) | La PC manda un aviso al celular por [ntfy](https://ntfy.sh) y el reloj **vibra** y lo muestra: *Claude terminó*, *Claude te necesita*, *Sesión al 80 %*, con tu uso real. | **Cualquier** reloj o banda que muestre las notificaciones del celular. |
+| **Esfera Clawdy** (sección 2) | Clawdy y los 3 anillos como esfera, con hora, fecha y batería. Los anillos son un medidor fijo. | Redmi Watch 5 Lite (el formato de esfera es de ese modelo). |
 
-![Esfera normal y versión oscura](face/preview.png)
+## ¿Qué funciona en mi reloj?
+
+| Reloj | Pantalla | App Clawdy | Avisos | Esfera |
+|---|---|---|---|---|
+| Xiaomi Watch S1 Pro | redonda 480×480 | ✅ | ✅ | – |
+| Xiaomi Watch S3, S4, S4 Sport | redonda 466×466 | ✅ | ✅ | – |
+| Xiaomi Watch S5 | redonda 480×480 | ✅ | ✅ | – |
+| Redmi Watch 5 | rectangular 432×514 | ✅ | ✅ | – |
+| Redmi Watch 6 | rectangular | ✅ | ✅ | – |
+| Xiaomi Watch H1 | redonda 466×466 | ⚠️ sin confirmar | ✅ | – |
+| Smart Band 8 Pro, Band 9 Pro | rectangular 336×480 | ⏳ falta la app puente | ✅ | – |
+| Smart Band 9 | alargada 192×490 | ⏳ falta la app puente | ✅ | – |
+| Smart Band 10 | alargada 212×520 | ⏳ falta la app puente | ✅ | – |
+| Redmi Watch 4 | rectangular | ⏳ falta la app puente | ✅ | – |
+| Redmi Watch 5 Lite / Active y otros sin Vela | – | ❌ no instalan apps | ✅ | ✅ (5 Lite) |
+
+- **✅ App:** según la documentación de Xiaomi, estos modelos tienen `system.fetch`, así que el
+  reloj puede pedirle los datos a Clawdy por la red.
+- **⚠️ H1:** está en la tabla de pantallas de Xiaomi, pero no aparece en la tabla de `fetch`.
+- **⏳ Bandas y Redmi Watch 4:** corren Vela, pero no tienen `fetch`. Su único canal es
+  `system.interconnect`, que necesita una app Android hecha a medida, firmada con el mismo
+  certificado que la quick app. La quick app ya escucha ese canal y la interfaz de banda
+  alargada ya está hecha. Lo que falta es esa **app puente Android**, y con iPhone no hay forma.
+- **❌ Sin Vela:** Xiaomi no deja instalar nada en estos relojes. Les quedan los avisos y, en el
+  Redmi Watch 5 Lite, la esfera.
 
 ```
-PC (Clawdy) ──HTTPS──▶ ntfy ──▶ celular (app ntfy) ──Mi Fitness──▶ reloj (vibra)
-PC ── Mi Create ──▶ esfera .bin ──Gadgetbridge──▶ reloj (una sola vez)
+App:     PC (Clawdy, servidor en tu WiFi) ◀──HTTP── reloj (vía el celular) cada 3 s
+Avisos:  PC (Clawdy) ──HTTPS──▶ ntfy ──▶ celular (app ntfy) ──Mi Fitness──▶ reloj (vibra)
+Esfera:  PC ── Mi Create ──▶ esfera .bin ──Gadgetbridge──▶ reloj (una sola vez)
 ```
+
+![La app en reloj redondo, rectangular, banda pro y banda alargada](vela/preview.png)
 
 ---
 
@@ -60,7 +88,9 @@ configurado, no se envía nada.
 
 ---
 
-## 2. La esfera de Clawdy
+## 2. La esfera de Clawdy (Redmi Watch 5 Lite)
+
+![Esfera normal y versión oscura](face/preview.png)
 
 ### Generarla
 
@@ -132,10 +162,6 @@ predeterminado.
 - Los anillos no pueden mostrar tu uso real. Ninguna esfera de este reloj recibe datos de afuera,
   solo de sus propios sensores. El uso real llega con los avisos.
 
-## ¿Y con otro reloj?
+## 3. La app Clawdy (relojes con Vela)
 
-Los relojes Xiaomi con **Vela** que aceptan quick apps (Watch S3, S4, S5, S1 Pro, Redmi Watch 5
-y 6, el normal, no el Lite) sí pueden tener una app con los anillos en vivo y Clawdy animado.
-Leería el uso desde la PC con `system.fetch` por la red local. Eso todavía no está hecho; queda
-como siguiente paso si cambias de reloj. Los avisos de la sección 1 funcionan con **cualquier**
-reloj que muestre las notificaciones del celular.
+Cómo compilarla e instalarla está en [vela/README.md](vela/README.md).
