@@ -203,7 +203,9 @@ def app_url(a=None):
     return "http://%s:%d/clawdy?k=%s" % (a.get("ip") or lan_ips()[0], a["port"], a["token"]) if a else None
 
 
-ACTIONS = ("focus", "walk")          # what the phone's deck buttons may ask for
+# what the phone's deck buttons may ask for (focus and custom take an `id`)
+ACTIONS = ("focus", "walk", "newchat", "costume", "custom",
+           "play", "next", "prev", "volup", "voldown", "mute")
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -226,8 +228,8 @@ class _Handler(BaseHTTPRequestHandler):
                 f = self.framer() if self.framer else None
                 body, code = json.dumps(_compact(f) if f else {"v": 1, "ops": []}, separators=(",", ":")), 200
             elif path == "/clawdy/do":       # a deck button: /clawdy/do?k=…&a=focus
-                act = q.get("a", [""])[0]
-                ok = act in ACTIONS and self.actor is not None and bool(self.actor(act))
+                act, arg = q.get("a", [""])[0], q.get("id", [None])[0]
+                ok = act in ACTIONS and self.actor is not None and bool(self.actor(act, arg))
                 body, code = json.dumps({"v": 1, "ok": ok}), 200
             else:
                 body, code = json.dumps(self.provider(), ensure_ascii=False, separators=(",", ":")), 200
@@ -312,10 +314,17 @@ def snapshot(state, sessions, bars, until=None, label=None):
             latest, where = s["ts"], os.path.basename(os.path.normpath(s["cwd"]))
     rings = [{"k": _short(name), "pct": round(float(p), 1), "reset": until(reset) if until and reset else None}
              for name, p, reset in (bars or [])[:3]]
+    chats = [{"id": c.get("id"), "project": c.get("project") or "~", "state": c.get("state") or "idle"}
+             for c in sessions if c.get("id")][:3]
+    try:
+        import clawdy_deck
+        buttons = [b["label"] for b in clawdy_deck.custom_buttons()]
+    except Exception:
+        buttons = []
     return {"v": 1, "now": round(time.time()), "state": state or "idle",
             "label": label(state) if label and state else None,
             "done": round(done), "ask": round(ask), "ask_text": ask_text, "where": where, "rings": rings,
-            "lang": LANG}
+            "chats": chats, "buttons": buttons, "lang": LANG}
 
 
 def write_vela_config(folder, url):

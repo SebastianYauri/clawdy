@@ -49,4 +49,6 @@
     <string name="deck_done">Done on your PC</string>
     <string name="deck_buzz_on">📳 Vibration: on</string>
     <string name="deck_buzz_off">🔕 Vibration: off</string>
+    <string name="deck_newchat">➕ New chat</string>
+    <string name="deck_costume">🎭 Costume</string>
 </resources>

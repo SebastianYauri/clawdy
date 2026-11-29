@@ -2075,14 +2075,29 @@ class Widget:
             pass
         self.root.after(15000, self.watch_app_loop)
 
-    def watch_action(self, name):
-        """A button on the phone's deck (called from the server's thread): run it on Tk's."""
+    def watch_action(self, name, arg=None):
+        """A button on the phone's deck (called from the server's thread). Keys and the user's
+        own buttons run right here; what touches the widget runs on Tk's thread."""
+        import clawdy_deck
+        if name in clawdy_deck.MEDIA:
+            return clawdy_deck.media(name)
+        if name == "custom":
+            return clawdy_deck.run_custom(arg)
+
         def run():
             try:
-                if name == "focus":            # the Claude Code window that needs you most
+                if name == "focus":            # that chat, or the one that needs you most
                     open_now = sessions.open_sessions()
-                    if open_now:
-                        cs.focus_session(open_now[0])
+                    pick = [s for s in open_now if s["id"] == arg] or open_now
+                    if pick:
+                        cs.focus_session(pick[0])
+                elif name == "newchat":        # Claude Code in the latest project
+                    projects = sessions.recent_projects(sessions.recent_sessions(), sessions.open_sessions())
+                    if projects:
+                        sessions.new_chat_in(projects[0])
+                elif name == "costume":        # a random costume, on the PC and the phone at once
+                    self.set_character(character.shuffle(self.character_now()))
+                    self.force, self.act_t = "special", 0.0
                 elif name == "walk":
                     self.maybe_walk(force=True)
             except Exception as e:
