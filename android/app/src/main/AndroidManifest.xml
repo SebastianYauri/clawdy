@@ -49,6 +49,12 @@
                 android:value="Keeps one connection open to receive the user's own notices from their computer (Claude Code finished, needs permission, usage limit), so their phone and smartwatch can show them." />
         </service>
 
+        <provider
+            android:name=".FaceProvider"
+            android:authorities="com.clawdy.companion.face"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <receiver
             android:name=".BootReceiver"
             android:exported="true">

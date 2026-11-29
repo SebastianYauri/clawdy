@@ -20,6 +20,10 @@ android {
         }
     }
 
+    androidResources {
+        noCompress 'bin'          // the watch face in assets is served as-is (FaceProvider)
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

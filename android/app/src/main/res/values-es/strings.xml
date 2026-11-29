@@ -27,4 +27,17 @@
     <string name="live_waiting">Conectando con tu PC…</string>
     <string name="live_offline">📡 No veo tu PC: ¿mismo WiFi y Clawdy abierto?</string>
     <string name="live_rescan">Escanea otra vez el código de tu PC para ver a Clawdy en vivo</string>
+    <string name="face_title">⌚ Clawdy moviéndose en tu reloj</string>
+    <string name="face_intro">Para relojes que solo aceptan esferas (como el Redmi Watch 5 Lite). Tres pasos, una sola vez.</string>
+    <string name="face_step1">1. Instalar Gadgetbridge</string>
+    <string name="face_step1_hint">Es gratis. Descárgalo, instálalo y vuelve aquí.</string>
+    <string name="face_step1_done">✓ Gadgetbridge está instalado</string>
+    <string name="face_step2">2. Conectar mi reloj en Gadgetbridge</string>
+    <string name="face_step2_hint">Toca + y elige tu reloj. Te pide una clave: en Mi Fitness → Perfil → Acerca de, toca el ícono varias veces; en Download/wearablelog abre Transfer.device.log y copia los 32 caracteres después de token=. Escribe 0x y pégalos. Luego apaga Mi Fitness.</string>
+    <string name="face_step3">3. Poner a Clawdy en mi reloj</string>
+    <string name="face_step3_hint">Se abre Gadgetbridge con la esfera: toca Instalar. Desde ahí Clawdy se mueve en tu reloj, con tus barritas.</string>
+    <string name="face_safe">¿El reloj se reinició? Toca aquí para la versión simple (una barra).</string>
+    <string name="face_test">Probar: mandar a Clawdy al reloj</string>
+    <string name="face_test_sent">Enviado: tu reloj debería mostrar TERMINO! y 72 / 41 / 93</string>
+    <string name="face_no_installer">Abre Gadgetbridge → ⋮ → Instalador de archivos y elige Clawdy_Live.bin</string>
 </resources>

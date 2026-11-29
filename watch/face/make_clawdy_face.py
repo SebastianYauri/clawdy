@@ -229,18 +229,25 @@ def preview(out, bg, dim):
 
 
 def compile_face(fprj, face_name, face_id):
-    """Mi Create's own compiler (closed source, shipped with Mi Create for Windows)."""
-    mc = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "Mi Create")
-    exe = os.path.join(mc, "compiler", "compile.exe")
+    """Mi Create's compiler (closed source, Windows), or EasyFace's Gen2 compiler, which Mi Create
+    ships too, given in CLAWDY_FACE_COMPILER (that's how CI builds the face)."""
+    exe = os.environ.get("CLAWDY_FACE_COMPILER")
+    if exe:
+        mc = os.path.dirname(os.path.abspath(exe))
+    else:
+        mc = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "Mi Create")
+        exe = os.path.join(mc, "compiler", "compile.exe")
     if not os.path.exists(exe):
         sys.exit("Mi Create isn't installed (%s). Open %s in Mi Create and press Build instead." % (exe, fprj))
+    fprj = os.path.abspath(fprj)
     outdir = os.path.join(os.path.dirname(fprj), "output")
     os.makedirs(outdir, exist_ok=True)
     # the last argument is what Mi Create itself passes; the watch ignores it
     r = subprocess.run([exe, "-b", fprj, outdir, face_name + ".face", "1461256429"], cwd=mc,
                        capture_output=True, text=True, errors="replace")
-    if "No Errors" not in r.stdout:
-        sys.exit("compile failed:\n" + r.stdout + r.stderr)
+    print(r.stdout[-2000:], r.stderr[-2000:])
+    if "No Errors" not in r.stdout and not os.path.exists(os.path.join(outdir, face_name + ".face")):
+        sys.exit("compile failed (exit %s)" % r.returncode)
     face = os.path.join(outdir, face_name + ".face")
     with open(face, "r+b") as f:        # the 9-digit face id lives at byte 0x28
         f.seek(0x28)

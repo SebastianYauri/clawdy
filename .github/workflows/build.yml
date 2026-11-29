@@ -436,11 +436,51 @@ jobs:
           name: screenshots-mac
           path: ${{ runner.temp }}/mac-*.png
 
+  watchface:
+    name: Clawdy Live watch face (.bin)
+    runs-on: windows-latest
+    continue-on-error: true          # experimental: the app still builds without it
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build the face with EasyFace's Gen2 compiler
+        shell: pwsh
+        run: |
+          python -m pip install pillow
+          $zip = "$env:RUNNER_TEMP\easyface.zip"
+          Invoke-WebRequest "https://github.com/m0tral/EasyFace/releases/download/v4.51/EasyFace_Gen2_CompilerV451.zip" -OutFile $zip
+          Expand-Archive $zip "$env:RUNNER_TEMP\easyface"
+          Get-ChildItem -Recurse "$env:RUNNER_TEMP\easyface" | Select-Object -First 40 FullName
+          $exe = (Get-ChildItem -Recurse "$env:RUNNER_TEMP\easyface" -Filter "*ompile*.exe" | Select-Object -First 1).FullName
+          Write-Host "compiler: $exe"
+          $env:CLAWDY_FACE_COMPILER = $exe
+          python watch/face/make_clawdy_live.py --compile
+          python watch/face/make_clawdy_live.py --safe --compile
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item watch/face/build/Clawdy_Live/output/Clawdy_Live.bin dist/
+          Copy-Item watch/face/build/Clawdy_Live_Safe/output/Clawdy_Live_Safe.bin dist/
+          Get-ChildItem dist
+      - uses: actions/upload-artifact@v5
+        with:
+          name: watchface
+          path: dist/*.bin
+          if-no-files-found: error
+
   android:
     name: Android companion (.apk)
+    needs: [watchface]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Put the watch face inside the app (when it built)
+        uses: actions/download-artifact@v5
+        continue-on-error: true
+        with:
+          name: watchface
+          path: android/app/src/main/assets
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

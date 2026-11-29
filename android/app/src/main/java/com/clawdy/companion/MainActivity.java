@@ -206,6 +206,7 @@ public class MainActivity extends Activity {
                 handle(new Intent(Intent.ACTION_VIEW, Uri.parse("clawdy://link?server="
                         + Uri.encode(l.server) + "&topic=" + Uri.encode(l.topic))));
             });
+            faceWizard();
             return;
         }
         status = text(getString(R.string.status_listening), 13, DIM, false, Gravity.CENTER, 12);
@@ -224,6 +225,81 @@ public class MainActivity extends Activity {
             ListenService.stop(this);
             render();
         });
+        faceWizard();
+    }
+
+    // ------------------------------------------------------------ Clawdy on the watch face
+
+    private static final String[] GB = {"nodomain.freeyourgadget.gadgetbridge",
+            "nodomain.freeyourgadget.gadgetbridge.nightly"};
+
+    private String gadgetbridge() {
+        for (String p : GB) {
+            if (getPackageManager().getLaunchIntentForPackage(p) != null) return p;
+        }
+        return null;
+    }
+
+    /**
+     * For watches that only take watch faces (Redmi Watch 5 Lite…): one button after another to
+     * get Clawdy moving on the watch with the usage bars, through Gadgetbridge.
+     */
+    private void faceWizard() {
+        if (!FaceProvider.has(this, FaceProvider.FACE)) return;
+        text(getString(R.string.face_title), 18, ORANGE, true, Gravity.START, 36);
+        text(getString(R.string.face_intro), 14, DIM, false, Gravity.START, 6);
+        final String gb = gadgetbridge();
+        if (gb == null) {
+            button(getString(R.string.face_step1), ORANGE, v -> startActivity(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://f-droid.org/packages/nodomain.freeyourgadget.gadgetbridge/"))));
+            text(getString(R.string.face_step1_hint), 13, DIM, false, Gravity.START, 6);
+            return;
+        }
+        text(getString(R.string.face_step1_done), 14, 0xFF73C773, false, Gravity.START, 12);
+        button(getString(R.string.face_step2), CARD, v -> {
+            Intent i = getPackageManager().getLaunchIntentForPackage(gb);
+            if (i != null) startActivity(i);
+        });
+        text(getString(R.string.face_step2_hint), 13, DIM, false, Gravity.START, 6);
+        button(getString(R.string.face_step3), ORANGE, v -> installFace(gb, FaceProvider.FACE));
+        text(getString(R.string.face_step3_hint), 13, DIM, false, Gravity.START, 6);
+        if (FaceProvider.has(this, FaceProvider.FACE_SAFE)) {
+            TextView safe = text(getString(R.string.face_safe), 13, DIM, false, Gravity.START, 10);
+            safe.setOnClickListener(v -> installFace(gb, FaceProvider.FACE_SAFE));
+        }
+        button(getString(R.string.face_test), CARD, v -> {
+            try {
+                JSONObject d = new JSONObject();
+                d.put("state", "happy");
+                d.put("s", 72);
+                d.put("w", 41);
+                d.put("m", 93);
+                Weather.send(this, d);
+                Toast.makeText(this, R.string.face_test_sent, Toast.LENGTH_LONG).show();
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    private void installFace(String gb, String name) {
+        Uri uri = FaceProvider.uri(name);
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(uri, "application/octet-stream");
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        i.setPackage(gb);
+        try {
+            startActivity(i);
+            return;
+        } catch (Exception ignored) {
+        }
+        try {                                          // let the user pick Gadgetbridge
+            Intent any = new Intent(Intent.ACTION_VIEW);
+            any.setDataAndType(uri, "*/*");
+            any.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(any, getString(R.string.face_step3)));
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.face_no_installer, Toast.LENGTH_LONG).show();
+        }
     }
 
     private void openWatchApp() {

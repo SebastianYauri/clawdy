@@ -29,4 +29,17 @@
     <string name="live_waiting">Connecting to your PC…</string>
     <string name="live_offline">📡 Can\'t see your PC: same Wi-Fi, and Clawdy open?</string>
     <string name="live_rescan">Scan the code on your PC again to see Clawdy live</string>
+    <string name="face_title">⌚ Clawdy moving on your watch</string>
+    <string name="face_intro">For watches that only take watch faces (like the Redmi Watch 5 Lite). Three steps, once.</string>
+    <string name="face_step1">1. Install Gadgetbridge</string>
+    <string name="face_step1_hint">Free. Download it, install it and come back here.</string>
+    <string name="face_step1_done">✓ Gadgetbridge is installed</string>
+    <string name="face_step2">2. Connect my watch in Gadgetbridge</string>
+    <string name="face_step2_hint">Tap + and pick your watch. It asks for a key: in Mi Fitness → Profile → About, tap the icon several times; in Download/wearablelog open Transfer.device.log and copy the 32 characters after token=. Type 0x and paste them. Then turn off Mi Fitness.</string>
+    <string name="face_step3">3. Put Clawdy on my watch</string>
+    <string name="face_step3_hint">Gadgetbridge opens with the face: tap Install. Clawdy then moves on your watch, with your usage bars.</string>
+    <string name="face_safe">Did the watch restart? Tap here for the simple version (one bar).</string>
+    <string name="face_test">Test: send Clawdy to the watch</string>
+    <string name="face_test_sent">Sent: your watch should show DONE! and 72 / 41 / 93</string>
+    <string name="face_no_installer">Open Gadgetbridge → ⋮ → File installer and pick Clawdy_Live.bin</string>
 </resources>
