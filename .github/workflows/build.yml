@@ -439,6 +439,7 @@ jobs:
   watchface:
     name: Clawdy Live watch face (.bin)
     runs-on: windows-latest
+    timeout-minutes: 12
     continue-on-error: true          # experimental: the app still builds without it
     steps:
       - uses: actions/checkout@v5

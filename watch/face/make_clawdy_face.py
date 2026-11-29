@@ -243,8 +243,13 @@ def compile_face(fprj, face_name, face_id):
     outdir = os.path.join(os.path.dirname(fprj), "output")
     os.makedirs(outdir, exist_ok=True)
     # the last argument is what Mi Create itself passes; the watch ignores it
-    r = subprocess.run([exe, "-b", fprj, outdir, face_name + ".face", "1461256429"], cwd=mc,
-                       capture_output=True, text=True, errors="replace")
+    try:                                # it may wait for a key at the end: give it some, and a deadline
+        r = subprocess.run([exe, "-b", fprj, outdir, face_name + ".face", "1461256429"], cwd=mc,
+                           input="\n" * 10, capture_output=True, text=True, errors="replace", timeout=180)
+    except subprocess.TimeoutExpired as e:
+        out = (e.stdout or b"")
+        out = out.decode("utf-8", "replace") if isinstance(out, bytes) else out
+        sys.exit("the compiler didn't finish in 3 minutes; it printed:\n" + out[-2000:])
     print(r.stdout[-2000:], r.stderr[-2000:])
     if "No Errors" not in r.stdout and not os.path.exists(os.path.join(outdir, face_name + ".face")):
         sys.exit("compile failed (exit %s)" % r.returncode)
