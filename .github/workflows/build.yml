@@ -445,7 +445,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
+      # ubuntu-latest already has the Android SDK (ANDROID_HOME); Gradle downloads the platform it needs.
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
