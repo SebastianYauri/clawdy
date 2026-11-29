@@ -160,6 +160,18 @@ STRINGS = {
     "task.ask_title": ("{who} needs you", "{who} te necesita"),
     "task.permission": ("{where} · waiting for your permission", "{where} · espera tu permiso"),
     "task.ask_short": ("Needs you!", "¡Te necesita!"),
+    "watch.ready": ("Clawdy will send its notices to {url}\n"
+                    "On your phone: install ntfy, tap +, use server {server} and topic {topic}.\n"
+                    "Then allow ntfy in Mi Fitness > Notifications so your watch shows them.",
+                    "Clawdy enviará sus avisos a {url}\n"
+                    "En el celular: instala ntfy, toca +, usa el servidor {server} y el tema {topic}.\n"
+                    "Luego activa ntfy en Mi Fitness > Notificaciones para que el reloj los muestre."),
+    "watch.test_title": ("Clawdy is on your wrist", "Clawdy está en tu muñeca"),
+    "watch.test_body": ("You'll get a buzz when Claude finishes, needs you or nears a limit.",
+                        "Vibrará cuando Claude termine, te necesite o se acerque a un límite."),
+    "watch.sent": ("Test notice sent to {url}", "Aviso de prueba enviado a {url}"),
+    "watch.failed": ("Couldn't send to the watch: {err}", "No se pudo enviar al reloj: {err}"),
+    "watch.off": ("Clawdy no longer sends notices to your watch.", "Clawdy ya no envía avisos al reloj."),
     "menu.lock": ("Pin in place", "Fijar en su lugar"),
     "menu.pet": ("Pet mode (no card, roams the bottom)", "Modo mascota (sin cuadro, pasea abajo)"),
     "pin.on": ("Pinned", "Fijado"),

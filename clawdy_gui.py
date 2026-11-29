@@ -23,6 +23,7 @@ import clawdy_sessions as sessions
 import clawdy_codex as codex
 import clawdy_agy as agy
 import clawdy_share
+import clawdy_watch
 import clawdy_skins
 import clawdy_character as character
 from clawdy_version import VERSION
@@ -1906,6 +1907,7 @@ class Widget:
             who = source_name((self.st.data or {}).get("source"))
             body = tr("alert.body", who=who, t=until(reset)) if reset else tr("alert.body_nr", who=who)
             cs.notify(tr("alert.title", name=name, p=round(p)), body, self.tray)
+            clawdy_watch.send(tr("alert.title", name=name, p=round(p)), body, "alert", bars(self.st.data))
             if self.v_sounds.get():
                 cs.play_sound("alert")
             self.force, self.act_t = "alarm", 0.0
@@ -2040,10 +2042,14 @@ class Widget:
                 self._asked[sid] = ask
                 self.announce(tr("task.ask_title", who=who), tr("task.permission", where=where), "ask",
                               tr("task.ask_short"), ORANGE)
+                clawdy_watch.send(tr("task.ask_title", who=who), tr("task.permission", where=where), "ask")
             elif done > done0 and done > self._told.get(sid, 0) and s.get("took", 0) >= self.done_after:
                 self._told[sid] = done
                 self.announce(tr("task.done_title", who=who), tr("task.done_body", where=where, t=duration(s["took"])),
                               "done", tr("task.done_short"), (0.45, 0.78, 0.45))
+                clawdy_watch.send(tr("task.done_title", who=who),
+                                  tr("task.done_body", where=where, t=duration(s["took"])), "done",
+                                  bars(self.st.data) if self.st.data else None)
 
     def announce(self, title, body, sound, short, color):
         cs.notify(title, body, self.tray)

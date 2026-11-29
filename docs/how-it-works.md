@@ -109,6 +109,12 @@ Clawdy talks to exactly two places:
 2. `api.github.com` / `github.com`, to look for a newer release of Clawdy and
    download it.
 
+Only if you turn it on with `clawdy --watch-setup`, it also posts its notices
+(*Claude finished*, *Claude needs you*, *a limit is close*: the title, the
+project folder's name and your usage percentages) to an [ntfy](https://ntfy.sh)
+topic, so your phone and watch get them too. See
+[watch/README.md](../watch/README.md).
+
 There is no telemetry, analytics or server of its own.
 
 ## Updates
