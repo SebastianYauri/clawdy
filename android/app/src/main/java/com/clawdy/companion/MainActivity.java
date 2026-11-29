@@ -97,6 +97,7 @@ public class MainActivity extends Activity {
         ui.post(refresh);
         ui.post(anim);
         startPolling();
+        if (live != null) live.startFrames();
     }
 
     @Override
@@ -104,6 +105,7 @@ public class MainActivity extends Activity {
         ui.removeCallbacks(refresh);
         ui.removeCallbacks(anim);
         polling = false;
+        if (live != null) live.stopFrames();
         super.onPause();
     }
 

@@ -668,6 +668,7 @@ class Widget:
         self._screens = None                        # the monitor layout, to notice a screen plugged or unplugged
         self._pet_frame = None                      # the last frame handed to the GTK pet window
         self._rec = None                            # drawing commands being recorded for it (see rect())
+        self._deck_until, self._deck_frame = 0.0, None   # a phone's deck mirroring Clawdy (deck_frame())
         self._crashes = set()                       # frame exceptions already written to clawdy.log
         self._palettes = {}                         # body colour -> sprite palette
         self._motion = None                         # (pos, dy, time) of the last frame, for follow-through
@@ -2059,7 +2060,7 @@ class Widget:
         try:
             import clawdy_watchwin
             clawdy_watchwin.open_window(self.root, self.fam)
-            clawdy_watch.serve(self.watch_snapshot, self.watch_action)      # the phone's live screen asks this PC
+            clawdy_watch.serve(self.watch_snapshot, self.watch_action, self.deck_frame)      # the phone's live screen asks this PC
         except Exception as e:
             self.log("watch", e)
 
@@ -2067,7 +2068,7 @@ class Widget:
         """Answer the Xiaomi watch app while it's turned on (`clawdy --watch-app`)."""
         try:
             if clawdy_watch.app_settings():
-                clawdy_watch.serve(self.watch_snapshot, self.watch_action)
+                clawdy_watch.serve(self.watch_snapshot, self.watch_action, self.deck_frame)
             else:
                 clawdy_watch.stop()
         except Exception:
@@ -3904,7 +3905,17 @@ class Widget:
         top = max((p for _, p, _ in rows), default=0)
         # Center the whole figure, hat included, in the porthole.
         drop = (-self.hat_top() - 27) / 2 * SCENE_K
-        self.draw_scene(top, SCENE_K, RING_C[0], RING_C[1] + drop)
+        if time.time() < self._deck_until:  # a phone's deck is watching: record the frame for it too
+            self._rec = []
+            try:
+                self.draw_scene(top, SCENE_K, RING_C[0], RING_C[1] + drop)
+            finally:
+                ops, self._rec = self._rec, None
+            self.replay(ops)
+            self._deck_frame = {"t": round(time.time(), 2), "cx": RING_C[0], "cy": RING_C[1],
+                                "r": RING_RS[0], "ops": ops}
+        else:
+            self.draw_scene(top, SCENE_K, RING_C[0], RING_C[1] + drop)
         pmark = self.canvas.create_line(0, 0, 0, 0)
         self.plus()
         self.pin()
@@ -3919,6 +3930,46 @@ class Widget:
         self.canvas.tag_raise("plus")
         if self.panel_out:
             self.draw_panel_window(rows, key)
+
+    def replay(self, ops):
+        """Draw recorded commands (see rect()) on the Tk canvas: the deck mirror records a
+        frame once and shows it here too, so Clawdy's animation runs a single step."""
+        c, w = self.canvas, self.canvas._w
+        rects = []
+        for op in ops:
+            kind, pts = op[0], op[1]
+            col = op[2]
+            if len(col) == 4:                        # a translucent shadow: blend it with the card
+                a = col[3]
+                col = tuple(CARD[i] * (1 - a) + col[i] * a for i in range(3))
+            fill = "#%02x%02x%02x" % tuple(max(0, min(255, round(v * 255))) for v in col[:3])
+            if kind == "rectangle":
+                rects.append("%.1f %.1f %.1f %.1f %s" % (*pts, fill))
+                continue
+            if rects:
+                self.root.tk.eval("foreach {a b c d col} {%s} {%s create rectangle $a $b $c $d -fill $col -width 0}"
+                                  % (" ".join(rects), w))
+                rects = []
+            if kind == "oval":
+                c.create_oval(*pts, fill=fill, width=0)
+            elif kind == "polygon":
+                c.create_polygon(*pts, fill=fill, width=0)
+            elif kind == "line":
+                c.create_line(*pts, fill=fill, width=op[3])
+            elif kind == "arc":
+                c.create_arc(*pts, start=op[3], extent=op[4], style="arc", outline=fill, width=op[5])
+            elif kind == "text":
+                c.create_text(pts[0], pts[1], text=op[3], fill=fill, anchor=op[7],
+                              font=(op[4], op[5], "bold" if op[6] else "normal"))
+        if rects:
+            self.root.tk.eval("foreach {a b c d col} {%s} {%s create rectangle $a $b $c $d -fill $col -width 0}"
+                              % (" ".join(rects), w))
+
+    def deck_frame(self):
+        """The latest recorded Clawdy for the phone's deck (called from the server's thread);
+        asking keeps the recording on for a few seconds."""
+        self._deck_until = time.time() + 4
+        return self._deck_frame
 
     def layer(self, mark, tag):
         """Tag everything drawn after `mark` and scale it to screen size."""

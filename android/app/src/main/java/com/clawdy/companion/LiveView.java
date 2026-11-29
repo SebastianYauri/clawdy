@@ -3,6 +3,7 @@ package com.clawdy.companion;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.view.View;
@@ -96,6 +97,124 @@ public class LiveView extends View {
         }
     }
 
+    // ------------------------------------------------------------ the PC's own drawing
+
+    private JSONArray frameOps;
+    private double frameCx, frameCy, frameR;
+    private long frameAt;
+    private volatile boolean framesOn;
+    private final Path path = new Path();
+    private final RectF box = new RectF();
+
+    /** Fetch the PC's recorded Clawdy (costume, skin, every animation) about 7 times a second. */
+    void startFrames() {
+        if (framesOn) return;
+        framesOn = true;
+        new Thread(() -> {
+            while (framesOn) {
+                Link link = Link.load(getContext());
+                if (link != null && link.pc != null) {
+                    try {
+                        final JSONObject f = new JSONObject(DeckActivity.get(link.pc.replace("/clawdy?", "/clawdy/frame?")));
+                        post(() -> setFrame(f));
+                    } catch (Exception ignored) {
+                    }
+                }
+                try {
+                    Thread.sleep(140);
+                } catch (InterruptedException e) {
+                    break;
+                }
+            }
+        }, "clawdy-frames").start();
+    }
+
+    void stopFrames() {
+        framesOn = false;
+    }
+
+    void setFrame(JSONObject f) {
+        JSONArray ops = f.optJSONArray("ops");
+        if (ops == null || ops.length() == 0) return;
+        frameOps = ops;
+        frameCx = f.optDouble("cx", 52);
+        frameCy = f.optDouble("cy", 54);
+        frameR = f.optDouble("r", 48) + 6;
+        frameAt = System.currentTimeMillis();
+        invalidate();
+    }
+
+    private static int argb(int rgb) {
+        return 0xFF000000 | rgb;
+    }
+
+    /** Draw the PC's frame in Clawdy's spot; false when there's no fresh one (then the built-in crab). */
+    private boolean drawMirror(Canvas c, float w, float cell) {
+        if (frameOps == null || "offline".equals(state) || System.currentTimeMillis() - frameAt > 4000) return false;
+        float side = Math.min(w, 11 * cell);
+        float k = (float) (side / (2 * frameR));
+        float ox = w / 2 - (float) (frameCx * k), oy = cell * 6.8f - (float) (frameCy * k);
+        Paint p = new Paint();                       // crisp pixel blocks, no seams between them
+        for (int i = 0; i < frameOps.length(); i++) {
+            JSONArray op = frameOps.optJSONArray(i);
+            if (op == null) continue;
+            String kind = op.optString(0);
+            JSONArray pts = op.optJSONArray(1);
+            if (pts == null) continue;
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(argb(op.optInt(2)));
+            switch (kind) {
+                case "r":
+                    c.drawRect(ox + (float) pts.optDouble(0) * k, oy + (float) pts.optDouble(1) * k,
+                            ox + (float) pts.optDouble(2) * k, oy + (float) pts.optDouble(3) * k, p);
+                    break;
+                case "o":
+                    if (op.length() > 3) p.setAlpha((int) Math.round(255 * op.optDouble(3, 1)));
+                    box.set(ox + (float) pts.optDouble(0) * k, oy + (float) pts.optDouble(1) * k,
+                            ox + (float) pts.optDouble(2) * k, oy + (float) pts.optDouble(3) * k);
+                    c.drawOval(box, p);
+                    break;
+                case "p":
+                    path.reset();
+                    for (int j = 0; j + 1 < pts.length(); j += 2) {
+                        float x = ox + (float) pts.optDouble(j) * k, y = oy + (float) pts.optDouble(j + 1) * k;
+                        if (j == 0) path.moveTo(x, y);
+                        else path.lineTo(x, y);
+                    }
+                    path.close();
+                    c.drawPath(path, p);
+                    break;
+                case "l":
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth((float) op.optDouble(3, 1) * k);
+                    for (int j = 0; j + 3 < pts.length(); j += 2) {
+                        c.drawLine(ox + (float) pts.optDouble(j) * k, oy + (float) pts.optDouble(j + 1) * k,
+                                ox + (float) pts.optDouble(j + 2) * k, oy + (float) pts.optDouble(j + 3) * k, p);
+                    }
+                    break;
+                case "a":                                  // Tk: counter-clockwise from 3 o'clock
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth((float) op.optDouble(5, 1) * k);
+                    box.set(ox + (float) pts.optDouble(0) * k, oy + (float) pts.optDouble(1) * k,
+                            ox + (float) pts.optDouble(2) * k, oy + (float) pts.optDouble(3) * k);
+                    c.drawArc(box, (float) -op.optDouble(3), (float) -op.optDouble(4), false, p);
+                    break;
+                case "t":
+                    p.setTextSize((float) op.optDouble(4, 8) * k);
+                    p.setTypeface(op.optInt(5) == 1 ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+                    String anchor = op.optString(6, "center");
+                    p.setTextAlign(anchor.contains("w") ? Paint.Align.LEFT : anchor.contains("e") ? Paint.Align.RIGHT
+                            : Paint.Align.CENTER);
+                    c.drawText(op.optString(3), ox + (float) pts.optDouble(0) * k,
+                            oy + (float) pts.optDouble(1) * k + p.getTextSize() * 0.35f, p);
+                    break;
+                default:
+                    break;
+            }
+        }
+        return true;
+    }
+
     private static int color(int p) {
         return p >= 90 ? RED : p >= 70 ? YELLOW : GREEN;
     }
@@ -133,30 +252,34 @@ public class LiveView extends View {
             default: break;
         }
         float x0 = (w - 14 * cell) / 2 + dx * cell, y0 = cell * 3 + dy * cell;
-        for (int r = 0; r < SPRITE.length; r++) {
-            for (int col = 0; col < SPRITE[r].length(); col++) {
-                char ch = SPRITE[r].charAt(col);
-                if (ch == '.') continue;
-                float y = r;
-                if (ch == 'A' && armsUp) y -= 2;
-                if (ch == 'L' && legs && ((col == 3 || col == 8) == (tick % 2 == 0)) && r == 8) continue;
-                int color = off ? GREY : ORANGE;
-                if (ch == 'E') color = blink && r == 2 ? color : EYE;
-                paint.setColor(color);
-                c.drawRect(x0 + col * cell, y0 + y * cell, x0 + (col + 1) * cell, y0 + (y + 1) * cell, paint);
+        boolean mirrored = drawMirror(c, w, cell);   // the PC's own Clawdy, when it sends frames
+        if (mirrored) y0 = cell * 3;
+        if (!mirrored) {
+            for (int r = 0; r < SPRITE.length; r++) {
+                for (int col = 0; col < SPRITE[r].length(); col++) {
+                    char ch = SPRITE[r].charAt(col);
+                    if (ch == '.') continue;
+                    float y = r;
+                    if (ch == 'A' && armsUp) y -= 2;
+                    if (ch == 'L' && legs && ((col == 3 || col == 8) == (tick % 2 == 0)) && r == 8) continue;
+                    int color = off ? GREY : ORANGE;
+                    if (ch == 'E') color = blink && r == 2 ? color : EYE;
+                    paint.setColor(color);
+                    c.drawRect(x0 + col * cell, y0 + y * cell, x0 + (col + 1) * cell, y0 + (y + 1) * cell, paint);
+                }
             }
-        }
-        if (armsUp) {                                    // shoulders under raised claws
-            paint.setColor(off ? GREY : ORANGE);
-            c.drawRect(x0, y0 + 2 * cell, x0 + 2 * cell, y0 + 3 * cell, paint);
-            c.drawRect(x0 + 12 * cell, y0 + 2 * cell, x0 + 14 * cell, y0 + 3 * cell, paint);
-        }
-        if ("thinking".equals(state)) {                  // a thought bubble with growing dots
-            paint.setColor(TXT);
-            rect.set(x0 + 11 * cell, y0 - 3 * cell, x0 + 17 * cell, y0 - 0.6f * cell);
-            c.drawRoundRect(rect, cell, cell, paint);
-            paint.setColor(EYE);
-            for (int k = 0; k <= tick % 3; k++) c.drawCircle(x0 + (12.5f + 1.5f * k) * cell, y0 - 1.8f * cell, cell * 0.4f, paint);
+            if (armsUp) {                                    // shoulders under raised claws
+                paint.setColor(off ? GREY : ORANGE);
+                c.drawRect(x0, y0 + 2 * cell, x0 + 2 * cell, y0 + 3 * cell, paint);
+                c.drawRect(x0 + 12 * cell, y0 + 2 * cell, x0 + 14 * cell, y0 + 3 * cell, paint);
+            }
+            if ("thinking".equals(state)) {                  // a thought bubble with growing dots
+                paint.setColor(TXT);
+                rect.set(x0 + 11 * cell, y0 - 3 * cell, x0 + 17 * cell, y0 - 0.6f * cell);
+                c.drawRoundRect(rect, cell, cell, paint);
+                paint.setColor(EYE);
+                for (int k = 0; k <= tick % 3; k++) c.drawCircle(x0 + (12.5f + 1.5f * k) * cell, y0 - 1.8f * cell, cell * 0.4f, paint);
+            }
         }
         // caption and detail
         float y = y0 + 11.5f * cell;

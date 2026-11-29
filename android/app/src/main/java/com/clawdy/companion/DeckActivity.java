@@ -7,6 +7,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -73,6 +75,11 @@ public class DeckActivity extends Activity {
                 : new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         button(buttons, getString(R.string.deck_focus), ORANGE, v -> act("focus"));
         button(buttons, getString(R.string.deck_walk), CARD, v -> act("walk"));
+        button(buttons, getString(buzzOn() ? R.string.deck_buzz_on : R.string.deck_buzz_off), CARD, v -> {
+            getSharedPreferences("deck", MODE_PRIVATE).edit().putBoolean("buzz", !buzzOn()).apply();
+            if (buzzOn()) buzz(new long[]{0, 60});
+            build();
+        });
         button(buttons, getString(R.string.deck_exit), CARD, v -> finish());
         setContentView(root);
         fullScreen();
@@ -109,6 +116,41 @@ public class DeckActivity extends Activity {
         int m = dp(6);
         lp.setMargins(m, m, m, m);
         parent.addView(b, lp);
+    }
+
+    // ------------------------------------------------------------ vibration
+
+    private long lastDone = -1, lastAsk = -1;
+    private int lastLevel = -1;
+
+    private boolean buzzOn() {
+        return getSharedPreferences("deck", MODE_PRIVATE).getBoolean("buzz", true);
+    }
+
+    private void buzz(long[] pattern) {
+        if (!buzzOn()) return;
+        Vibrator v = getSystemService(Vibrator.class);
+        if (v != null && v.hasVibrator()) v.vibrate(VibrationEffect.createWaveform(pattern, -1));
+    }
+
+    /** Different buzzes: a quick double tap when Claude finishes, a long insistent one when it
+     *  asks for permission, three taps when a bar turns yellow or red. Never on the first sample. */
+    private void react(JSONObject snap) {
+        long done = snap.optLong("done"), ask = snap.optLong("ask");
+        int level = 0;
+        org.json.JSONArray rings = snap.optJSONArray("rings");
+        for (int i = 0; rings != null && i < rings.length(); i++) {
+            double pct = rings.optJSONObject(i) != null ? rings.optJSONObject(i).optDouble("pct", 0) : 0;
+            level = Math.max(level, pct >= 90 ? 2 : pct >= 70 ? 1 : 0);
+        }
+        if (lastDone >= 0) {
+            if (ask > lastAsk) buzz(new long[]{0, 400, 150, 400, 150, 400});
+            else if (level > lastLevel) buzz(new long[]{0, 90, 90, 90, 90, 90});
+            else if (done > lastDone) buzz(new long[]{0, 70, 80, 140});
+        }
+        lastDone = done;
+        lastAsk = ask;
+        lastLevel = level;
     }
 
     /** A deck button: ask the PC to do it (same address and key as the live view). */
@@ -150,6 +192,7 @@ public class DeckActivity extends Activity {
         super.onResume();
         fullScreen();
         ui.post(anim);
+        live.startFrames();
         polling = true;
         new Thread(() -> {
             while (polling) {
@@ -159,7 +202,10 @@ public class DeckActivity extends Activity {
                 } else {
                     try {
                         final JSONObject snap = new JSONObject(get(link.pc));
-                        ui.post(() -> live.update(snap));
+                        ui.post(() -> {
+                            live.update(snap);
+                            react(snap);
+                        });
                     } catch (Exception e) {
                         ui.post(() -> live.offline(getString(R.string.live_offline)));
                     }
@@ -176,6 +222,7 @@ public class DeckActivity extends Activity {
     @Override
     protected void onPause() {
         polling = false;
+        live.stopFrames();
         ui.removeCallbacks(anim);
         super.onPause();
     }

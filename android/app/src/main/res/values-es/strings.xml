@@ -45,4 +45,6 @@
     <string name="deck_walk">🦀 Dar un paseo</string>
     <string name="deck_exit">✕ Salir</string>
     <string name="deck_done">Hecho en tu PC</string>
+    <string name="deck_buzz_on">📳 Vibración: sí</string>
+    <string name="deck_buzz_off">🔕 Vibración: no</string>
 </resources>

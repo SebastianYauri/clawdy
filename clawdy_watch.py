@@ -209,6 +209,7 @@ ACTIONS = ("focus", "walk")          # what the phone's deck buttons may ask for
 class _Handler(BaseHTTPRequestHandler):
     provider = None
     actor = None
+    framer = None
     token = ""
 
     def do_GET(self):
@@ -216,12 +217,15 @@ class _Handler(BaseHTTPRequestHandler):
         q = urllib.parse.parse_qs(url.query)
         key = q.get("k", [""])[0]
         path = url.path.rstrip("/")
-        if path not in ("/clawdy", "/clawdy/do") or not secrets.compare_digest(key, self.token):
+        if path not in ("/clawdy", "/clawdy/do", "/clawdy/frame") or not secrets.compare_digest(key, self.token):
             self.send_response(404)
             self.end_headers()
             return
         try:
-            if path == "/clawdy/do":         # a deck button: /clawdy/do?k=…&a=focus
+            if path == "/clawdy/frame":      # Clawdy exactly as the PC draws it, for the deck
+                f = self.framer() if self.framer else None
+                body, code = json.dumps(_compact(f) if f else {"v": 1, "ops": []}, separators=(",", ":")), 200
+            elif path == "/clawdy/do":       # a deck button: /clawdy/do?k=…&a=focus
                 act = q.get("a", [""])[0]
                 ok = act in ACTIONS and self.actor is not None and bool(self.actor(act))
                 body, code = json.dumps({"v": 1, "ok": ok}), 200
@@ -244,7 +248,27 @@ class _Handler(BaseHTTPRequestHandler):
 _server = None
 
 
-def serve(provider, actor=None):
+def _compact(frame):
+    """Recorded drawing commands as small JSON: colors as 0xRRGGBB (alpha in shadows as a
+    fifth value), coordinates rounded to a tenth."""
+    ops = []
+    for op in frame.get("ops") or []:
+        col = op[2]
+        rgb = (round(col[0] * 255) << 16) | (round(col[1] * 255) << 8) | round(col[2] * 255)
+        item = [op[0][0], [round(v, 1) for v in op[1]], rgb]
+        if len(col) == 4:
+            item.append(round(col[3], 2))          # shadow alpha
+        if op[0] == "line":
+            item.append(op[3])
+        elif op[0] == "arc":
+            item += [op[3], op[4], op[5]]
+        elif op[0] == "text":
+            item = ["t", [round(v, 1) for v in op[1]], rgb, op[3], op[5], 1 if op[6] else 0, op[7]]
+        ops.append(item)
+    return {"v": 1, "t": frame.get("t"), "cx": frame.get("cx"), "cy": frame.get("cy"), "r": frame.get("r"), "ops": ops}
+
+
+def serve(provider, actor=None, framer=None):
     """Answer the watch app and the phone in the background (no-op while it's off).
     `provider()` returns the snapshot to send; `actor(name)` runs a deck button (ACTIONS).
     Returns the URL, or None."""
@@ -254,7 +278,8 @@ def serve(provider, actor=None):
         return None
     if not _server:
         handler = type("Handler", (_Handler,), {"provider": staticmethod(provider), "token": a["token"],
-                                                "actor": staticmethod(actor) if actor else None})
+                                                "actor": staticmethod(actor) if actor else None,
+                                                "framer": staticmethod(framer) if framer else None})
         try:
             _server = ThreadingHTTPServer(("0.0.0.0", a["port"]), handler)
         except OSError:

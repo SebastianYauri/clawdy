@@ -47,4 +47,6 @@
     <string name="deck_walk">🦀 Take a walk</string>
     <string name="deck_exit">✕ Exit</string>
     <string name="deck_done">Done on your PC</string>
+    <string name="deck_buzz_on">📳 Vibration: on</string>
+    <string name="deck_buzz_off">🔕 Vibration: off</string>
 </resources>
