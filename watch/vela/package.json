@@ -1,0 +1,19 @@
+{
+  "name": "clawdy-watch",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Clawdy for Xiaomi watches and bands with HyperOS (Vela JS quick app)",
+  "scripts": {
+    "sprites": "python tools/make_sprites.py",
+    "test": "node tools/test_logic.mjs",
+    "prestart": "node tools/ensure_config.mjs",
+    "start": "aiot start --watch",
+    "prebuild": "node tools/ensure_config.mjs",
+    "build": "aiot build",
+    "prerelease": "node tools/ensure_config.mjs",
+    "release": "aiot release"
+  },
+  "devDependencies": {
+    "aiot-toolkit": "^2.0.5"
+  }
+}

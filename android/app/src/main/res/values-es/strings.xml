@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_notices">Avisos de tu PC</string>
+    <string name="channel_running">Conexión</string>
+    <string name="running_title">Clawdy está escuchando</string>
+    <string name="running_text">Tu reloj vibra cuando Claude termina o te necesita</string>
+    <string name="status_listening">Conectado a tu PC</string>
+    <string name="status_retrying">Sin conexión, reintentando…</string>
+    <string name="status_stopped">Detenido</string>
+    <string name="scan_title">Escanea el código de tu PC</string>
+    <string name="scan_steps">1. En tu computadora, abre Clawdy.\n2. Ajustes → Conectar el reloj…\n3. Apunta la cámara de este celular al código grande y toca el enlace.\n\nListo: tu reloj vibrará para confirmar.</string>
+    <string name="linked_title">Clawdy está conectado</string>
+    <string name="linked_text">Tu reloj vibrará cuando Claude termine, te necesite o se acerque a un límite.</string>
+    <string name="linked_screen">Todo listo ✓</string>
+    <string name="test_button">Probar en mi reloj</string>
+    <string name="test_text">Así va a vibrar tu reloj.</string>
+    <string name="watch_hint">¿No vibró? En la app de tu reloj (Mi Fitness, Zepp…), activa las notificaciones de Clawdy.</string>
+    <string name="open_watch_app">Abrir la app de mi reloj</string>
+    <string name="open_watch_toast">Busca Notificaciones de apps y activa Clawdy</string>
+    <string name="no_watch_app">Abre la app de tu reloj y activa las notificaciones de Clawdy</string>
+    <string name="battery_hint">Para que siga funcionando con la pantalla apagada:</string>
+    <string name="battery_button">Dejar que Clawdy funcione en segundo plano</string>
+    <string name="unlink">Desvincular esta PC</string>
+    <string name="manual_title">¿La cámara no abrió el enlace? Escribe el código que aparece bajo el QR:</string>
+    <string name="manual_button">Conectar</string>
+    <string name="manual_bad">Ese código no parece correcto: empieza con clawdy-</string>
+    <string name="live_waiting">Conectando con tu PC…</string>
+    <string name="live_offline">📡 No veo tu PC: ¿mismo WiFi y Clawdy abierto?</string>
+    <string name="live_rescan">Escanea otra vez el código de tu PC para ver a Clawdy en vivo</string>
+    <string name="face_title">⌚ Clawdy moviéndose en tu reloj</string>
+    <string name="face_intro">Para relojes que solo aceptan esferas (como el Redmi Watch 5 Lite). Tres pasos, una sola vez.</string>
+    <string name="face_step1">1. Instalar Gadgetbridge</string>
+    <string name="face_step1_hint">Es gratis. Descárgalo, instálalo y vuelve aquí.</string>
+    <string name="face_step1_done">✓ Gadgetbridge está instalado</string>
+    <string name="face_step2">2. Conectar mi reloj en Gadgetbridge</string>
+    <string name="face_step2_hint">Toca + y elige tu reloj. Te pide una clave: en Mi Fitness → Perfil → Acerca de, toca el ícono varias veces; en Download/wearablelog abre Transfer.device.log y copia los 32 caracteres después de token=. Escribe 0x y pégalos. Luego apaga Mi Fitness.</string>
+    <string name="face_step3">3. Poner a Clawdy en mi reloj</string>
+    <string name="face_step3_hint">Se abre Gadgetbridge con la esfera: toca Instalar. Desde ahí Clawdy se mueve en tu reloj, con tus barritas.</string>
+    <string name="face_safe">¿El reloj se reinició? Toca aquí para la versión simple (una barra).</string>
+    <string name="face_test">Probar: mandar a Clawdy al reloj</string>
+    <string name="face_test_sent">Enviado: tu reloj debería mostrar TERMINO! y 72 / 41 / 93</string>
+    <string name="face_no_installer">Abre Gadgetbridge → ⋮ → Instalador de archivos y elige Clawdy_Live.bin</string>
+    <string name="deck_open">📺 Modo deck</string>
+    <string name="deck_focus">🖥️ Ir a Claude</string>
+    <string name="deck_walk">🦀 Dar un paseo</string>
+    <string name="deck_exit">✕ Salir</string>
+    <string name="deck_done">Hecho en tu PC</string>
+    <string name="deck_buzz_on">📳 Vibración: sí</string>
+    <string name="deck_buzz_off">🔕 Vibración: no</string>
+    <string name="deck_newchat">➕ Nuevo chat</string>
+    <string name="deck_costume">🎭 Disfraz</string>
+</resources>

@@ -23,6 +23,7 @@ import clawdy_sessions as sessions
 import clawdy_codex as codex
 import clawdy_agy as agy
 import clawdy_share
+import clawdy_watch
 import clawdy_skins
 import clawdy_character as character
 from clawdy_version import VERSION
@@ -667,6 +668,7 @@ class Widget:
         self._screens = None                        # the monitor layout, to notice a screen plugged or unplugged
         self._pet_frame = None                      # the last frame handed to the GTK pet window
         self._rec = None                            # drawing commands being recorded for it (see rect())
+        self._deck_until, self._deck_frame = 0.0, None   # a phone's deck mirroring Clawdy (deck_frame())
         self._crashes = set()                       # frame exceptions already written to clawdy.log
         self._palettes = {}                         # body colour -> sprite palette
         self._motion = None                         # (pos, dy, time) of the last frame, for follow-through
@@ -782,6 +784,8 @@ class Widget:
         self.next_trip = time.time() + (float(soon) if soon else random.uniform(*TRIP_EVERY))
         self._walk_clock = time.perf_counter()
         self.tray = Tray(self, cs.resource("assets", "icon.png")) if not demo else None
+        if not demo:
+            self.root.after(1500, self.watch_app_loop)
 
         self.fam = self.pick_font(["Segoe UI", "DejaVu Sans", "Helvetica Neue", "Helvetica"])
         self.mono = self.pick_font(["Consolas", "DejaVu Sans Mono", "Menlo", "Courier"])
@@ -1679,6 +1683,7 @@ class Widget:
             ("pills", tr("menu.corner"), [("tl", "↖"), ("tr", "↗"), ("bl", "↙"), ("br", "↘")],
              lambda: cs.load_config().get("corner", "tr") if not cs.load_config().get("pos") else None, w.set_corner, 4),
             ("pills", tr("menu.size"), [(v, tr(l)) for v, l in SIZES], lambda: w.scale, w.set_scale, 3),
+            ("action", tr("menu.watch"), lambda: w.root.after(50, w.open_watch)),
             ("action", tr("menu.skin"), lambda: w.root.after(50, w.open_creator)),
             ("action", tr("menu.codexpet"), w.install_codex_pet),
         ]
@@ -1906,6 +1911,7 @@ class Widget:
             who = source_name((self.st.data or {}).get("source"))
             body = tr("alert.body", who=who, t=until(reset)) if reset else tr("alert.body_nr", who=who)
             cs.notify(tr("alert.title", name=name, p=round(p)), body, self.tray)
+            clawdy_watch.send(tr("alert.title", name=name, p=round(p)), body, "alert", bars(self.st.data))
             if self.v_sounds.get():
                 cs.play_sound("alert")
             self.force, self.act_t = "alarm", 0.0
@@ -2040,10 +2046,71 @@ class Widget:
                 self._asked[sid] = ask
                 self.announce(tr("task.ask_title", who=who), tr("task.permission", where=where), "ask",
                               tr("task.ask_short"), ORANGE)
+                clawdy_watch.send(tr("task.ask_title", who=who), tr("task.permission", where=where), "ask")
             elif done > done0 and done > self._told.get(sid, 0) and s.get("took", 0) >= self.done_after:
                 self._told[sid] = done
                 self.announce(tr("task.done_title", who=who), tr("task.done_body", where=where, t=duration(s["took"])),
                               "done", tr("task.done_short"), (0.45, 0.78, 0.45))
+                clawdy_watch.send(tr("task.done_title", who=who),
+                                  tr("task.done_body", where=where, t=duration(s["took"])), "done",
+                                  bars(self.st.data) if self.st.data else None)
+
+    def open_watch(self):
+        """The QR window that links a phone (and its watch) to Clawdy's notices."""
+        try:
+            import clawdy_watchwin
+            clawdy_watchwin.open_window(self.root, self.fam)
+            clawdy_watch.serve(self.watch_snapshot, self.watch_action, self.deck_frame)      # the phone's live screen asks this PC
+        except Exception as e:
+            self.log("watch", e)
+
+    def watch_app_loop(self):
+        """Answer the Xiaomi watch app while it's turned on (`clawdy --watch-app`)."""
+        try:
+            if clawdy_watch.app_settings():
+                clawdy_watch.serve(self.watch_snapshot, self.watch_action, self.deck_frame)
+            else:
+                clawdy_watch.stop()
+        except Exception:
+            pass
+        self.root.after(15000, self.watch_app_loop)
+
+    def watch_action(self, name, arg=None):
+        """A button on the phone's deck (called from the server's thread). Keys and the user's
+        own buttons run right here; what touches the widget runs on Tk's thread."""
+        import clawdy_deck
+        if name in clawdy_deck.MEDIA:
+            return clawdy_deck.media(name)
+        if name == "custom":
+            return clawdy_deck.run_custom(arg)
+
+        def run():
+            try:
+                if name == "focus":            # that chat, or the one that needs you most
+                    open_now = sessions.open_sessions()
+                    pick = [s for s in open_now if s["id"] == arg] or open_now
+                    if pick:
+                        cs.focus_session(pick[0])
+                elif name == "newchat":        # Claude Code in the latest project
+                    projects = sessions.recent_projects(sessions.recent_sessions(), sessions.open_sessions())
+                    if projects:
+                        sessions.new_chat_in(projects[0])
+                elif name == "costume":        # a random costume, on the PC and the phone at once
+                    self.set_character(character.shuffle(self.character_now()))
+                    self.force, self.act_t = "special", 0.0
+                elif name == "walk":
+                    self.maybe_walk(force=True)
+            except Exception as e:
+                self.log("deck", e)
+        self.root.after(0, run)
+        return True
+
+    def watch_snapshot(self):
+        """Called from the server's thread: only reads files and the last usage."""
+        now = time.time()
+        return clawdy_watch.snapshot(read_sessions(now)[0], sessions.open_sessions(now),
+                                     bars(self.st.data) if self.st.data else [], until,
+                                     lambda s: label(s, short=True))
 
     def announce(self, title, body, sound, short, color):
         cs.notify(title, body, self.tray)
@@ -3853,7 +3920,17 @@ class Widget:
         top = max((p for _, p, _ in rows), default=0)
         # Center the whole figure, hat included, in the porthole.
         drop = (-self.hat_top() - 27) / 2 * SCENE_K
-        self.draw_scene(top, SCENE_K, RING_C[0], RING_C[1] + drop)
+        if time.time() < self._deck_until:  # a phone's deck is watching: record the frame for it too
+            self._rec = []
+            try:
+                self.draw_scene(top, SCENE_K, RING_C[0], RING_C[1] + drop)
+            finally:
+                ops, self._rec = self._rec, None
+            self.replay(ops)
+            self._deck_frame = {"t": round(time.time(), 2), "cx": RING_C[0], "cy": RING_C[1],
+                                "r": RING_RS[0], "ops": ops}
+        else:
+            self.draw_scene(top, SCENE_K, RING_C[0], RING_C[1] + drop)
         pmark = self.canvas.create_line(0, 0, 0, 0)
         self.plus()
         self.pin()
@@ -3868,6 +3945,46 @@ class Widget:
         self.canvas.tag_raise("plus")
         if self.panel_out:
             self.draw_panel_window(rows, key)
+
+    def replay(self, ops):
+        """Draw recorded commands (see rect()) on the Tk canvas: the deck mirror records a
+        frame once and shows it here too, so Clawdy's animation runs a single step."""
+        c, w = self.canvas, self.canvas._w
+        rects = []
+        for op in ops:
+            kind, pts = op[0], op[1]
+            col = op[2]
+            if len(col) == 4:                        # a translucent shadow: blend it with the card
+                a = col[3]
+                col = tuple(CARD[i] * (1 - a) + col[i] * a for i in range(3))
+            fill = "#%02x%02x%02x" % tuple(max(0, min(255, round(v * 255))) for v in col[:3])
+            if kind == "rectangle":
+                rects.append("%.1f %.1f %.1f %.1f %s" % (*pts, fill))
+                continue
+            if rects:
+                self.root.tk.eval("foreach {a b c d col} {%s} {%s create rectangle $a $b $c $d -fill $col -width 0}"
+                                  % (" ".join(rects), w))
+                rects = []
+            if kind == "oval":
+                c.create_oval(*pts, fill=fill, width=0)
+            elif kind == "polygon":
+                c.create_polygon(*pts, fill=fill, width=0)
+            elif kind == "line":
+                c.create_line(*pts, fill=fill, width=op[3])
+            elif kind == "arc":
+                c.create_arc(*pts, start=op[3], extent=op[4], style="arc", outline=fill, width=op[5])
+            elif kind == "text":
+                c.create_text(pts[0], pts[1], text=op[3], fill=fill, anchor=op[7],
+                              font=(op[4], op[5], "bold" if op[6] else "normal"))
+        if rects:
+            self.root.tk.eval("foreach {a b c d col} {%s} {%s create rectangle $a $b $c $d -fill $col -width 0}"
+                              % (" ".join(rects), w))
+
+    def deck_frame(self):
+        """The latest recorded Clawdy for the phone's deck (called from the server's thread);
+        asking keeps the recording on for a few seconds."""
+        self._deck_until = time.time() + 4
+        return self._deck_frame
 
     def layer(self, mark, tag):
         """Tag everything drawn after `mark` and scale it to screen size."""

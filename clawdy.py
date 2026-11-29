@@ -11,6 +11,11 @@
     clawdy.py --hook-agy    called by the Antigravity CLI on every event
     clawdy.py --statusline-agy   the Antigravity CLI's status line (its quota comes this way)
     clawdy.py --statusline-claude  Claude Code's status line (model, context use, cost per session)
+    clawdy.py --watch-setup [server]  also send notices to your phone and watch (via ntfy)
+    clawdy.py --watch-test  send a test notice to the watch
+    clawdy.py --watch-off   stop sending notices to the watch
+    clawdy.py --watch-app [app folder]  let the Xiaomi watch app ask for usage and state
+    clawdy.py --watch-app-off  stop answering the watch app
 """
 import os
 import sys
@@ -80,6 +85,10 @@ def main(argv):
         except Exception:
             pass
         return 0
+
+    if any(a in argv for a in ("--watch-setup", "--watch-test", "--watch-off", "--watch-app", "--watch-app-off", "--watch-weather")):
+        import clawdy_watch
+        return clawdy_watch.main(argv)
 
     import clawdy_system
     if "--quit" in argv:                 # used by the installers when updating

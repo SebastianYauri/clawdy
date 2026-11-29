@@ -46,7 +46,7 @@ jobs:
             --icon assets\icon.ico --add-data "assets;assets" --version-file version_info.txt `
             --hidden-import clawdy_gui --hidden-import clawdy_hook --hidden-import clawdy_system `
             --hidden-import clawdy_update --hidden-import clawdy_version --hidden-import clawdy_i18n `
-            --hidden-import clawdy_tray --hidden-import clawdy_walk --hidden-import clawdy_sessions --hidden-import clawdy_share --hidden-import clawdy_skins --hidden-import clawdy_codex --hidden-import clawdy_character --hidden-import clawdy_creator --hidden-import clawdy_agy --hidden-import pystray._win32 `
+            --hidden-import clawdy_tray --hidden-import clawdy_walk --hidden-import clawdy_sessions --hidden-import clawdy_share --hidden-import clawdy_watch --hidden-import clawdy_watchwin --hidden-import clawdy_deck --hidden-import clawdy_qr --hidden-import clawdy_skins --hidden-import clawdy_codex --hidden-import clawdy_character --hidden-import clawdy_creator --hidden-import clawdy_agy --hidden-import pystray._win32 `
             clawdy.py
           Get-ChildItem dist\Clawdy | Select-Object Name, Length
           (Get-Item dist\Clawdy\Clawdy.exe).VersionInfo | Format-List ProductName, FileDescription, ProductVersion, FileVersion, CompanyName, LegalCopyright
@@ -340,7 +340,7 @@ jobs:
             --add-data "assets:assets" \
             --hidden-import clawdy_gui --hidden-import clawdy_hook --hidden-import clawdy_system \
             --hidden-import clawdy_update --hidden-import clawdy_version --hidden-import clawdy_i18n \
-            --hidden-import clawdy_tray --hidden-import clawdy_walk --hidden-import clawdy_sessions --hidden-import clawdy_share --hidden-import clawdy_skins --hidden-import clawdy_codex --hidden-import clawdy_character --hidden-import clawdy_creator --hidden-import clawdy_agy --hidden-import pystray._darwin \
+            --hidden-import clawdy_tray --hidden-import clawdy_walk --hidden-import clawdy_sessions --hidden-import clawdy_share --hidden-import clawdy_watch --hidden-import clawdy_watchwin --hidden-import clawdy_deck --hidden-import clawdy_qr --hidden-import clawdy_skins --hidden-import clawdy_codex --hidden-import clawdy_character --hidden-import clawdy_creator --hidden-import clawdy_agy --hidden-import pystray._darwin \
             clawdy.py
           APP="dist/Clawdy.app"
           # a widget: no Dock icon
@@ -436,10 +436,62 @@ jobs:
           name: screenshots-mac
           path: ${{ runner.temp }}/mac-*.png
 
+  watchface:
+    name: Clawdy Live watch face (.bin)
+    runs-on: windows-latest
+    timeout-minutes: 12
+    continue-on-error: true          # experimental: the app still builds without it
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build the face with Mi Create's compiler
+        shell: pwsh
+        run: ./watch/face/ci_build_face.ps1
+      - uses: actions/upload-artifact@v5
+        with:
+          name: watchface
+          path: dist/*.bin
+          if-no-files-found: error
+
+  android:
+    name: Android companion (.apk)
+    needs: [watchface]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Put the watch face inside the app (when it built)
+        uses: actions/download-artifact@v5
+        continue-on-error: true
+        with:
+          name: watchface
+          path: android/app/src/main/assets
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      # ubuntu-latest already has the Android SDK (ANDROID_HOME); Gradle downloads the platform it needs.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Build the APK
+        run: |
+          gradle -p android assembleDebug --no-daemon
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/Clawdy-android.apk
+          ls -l dist
+      - uses: actions/upload-artifact@v5
+        with:
+          name: android
+          path: dist/Clawdy-android.apk
+          if-no-files-found: error
+
   release:
     name: Publish release
     if: github.ref_type == 'tag'
-    needs: [windows, linux, macos]
+    needs: [windows, linux, macos, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -452,9 +504,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          (cd out && sha256sum windows/Clawdy-Setup.exe linux/*.deb macos/Clawdy-mac.dmg macos/Clawdy-mac.zip \
+          (cd out && sha256sum windows/Clawdy-Setup.exe linux/*.deb macos/Clawdy-mac.dmg macos/Clawdy-mac.zip android/Clawdy-android.apk \
             | sed 's#  [a-z]*/#  #' > SHA256SUMS.txt && cat SHA256SUMS.txt)
           gh release create "$GITHUB_REF_NAME" out/windows/Clawdy-Setup.exe out/linux/*.deb \
-            out/macos/Clawdy-mac.dmg out/macos/Clawdy-mac.zip out/SHA256SUMS.txt \
+            out/macos/Clawdy-mac.dmg out/macos/Clawdy-mac.zip out/android/Clawdy-android.apk out/SHA256SUMS.txt \
             --title "Clawdy ${GITHUB_REF_NAME#v}" --prerelease \
             --notes-file packaging/release-notes.md

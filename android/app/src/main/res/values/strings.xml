@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Clawdy</string>
+    <string name="channel_notices">Notices from your PC</string>
+    <string name="channel_running">Connection</string>
+    <string name="running_title">Clawdy is listening</string>
+    <string name="running_text">Your watch buzzes when Claude finishes or needs you</string>
+    <string name="status_listening">Connected to your PC</string>
+    <string name="status_retrying">No connection, retrying…</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="scan_title">Scan the code on your PC</string>
+    <string name="scan_steps">1. On your computer, open Clawdy.\n2. Settings → Connect your watch…\n3. Point this phone\'s camera at the big code and tap the link.\n\nThat\'s it: your watch will buzz to confirm.</string>
+    <string name="linked_title">Clawdy is connected</string>
+    <string name="linked_text">Your watch will buzz when Claude finishes, needs you or nears a limit.</string>
+    <string name="linked_screen">All set ✓</string>
+    <string name="test_button">Test on my watch</string>
+    <string name="test_title">Clawdy</string>
+    <string name="test_text">This is how your watch will buzz.</string>
+    <string name="watch_hint">Didn\'t buzz? In your watch\'s app (Mi Fitness, Zepp…), turn on notifications for Clawdy.</string>
+    <string name="open_watch_app">Open my watch\'s app</string>
+    <string name="open_watch_toast">Look for App notifications and turn on Clawdy</string>
+    <string name="no_watch_app">Open your watch\'s app and turn on notifications for Clawdy</string>
+    <string name="battery_hint">So it keeps working with the screen off:</string>
+    <string name="battery_button">Let Clawdy run in the background</string>
+    <string name="unlink">Unlink this PC</string>
+    <string name="manual_title">Camera didn\'t open the link? Type the code shown under the QR:</string>
+    <string name="manual_button">Connect</string>
+    <string name="manual_bad">That code doesn\'t look right: it starts with clawdy-</string>
+    <string name="live_waiting">Connecting to your PC…</string>
+    <string name="live_offline">📡 Can\'t see your PC: same Wi-Fi, and Clawdy open?</string>
+    <string name="live_rescan">Scan the code on your PC again to see Clawdy live</string>
+    <string name="face_title">⌚ Clawdy moving on your watch</string>
+    <string name="face_intro">For watches that only take watch faces (like the Redmi Watch 5 Lite). Three steps, once.</string>
+    <string name="face_step1">1. Install Gadgetbridge</string>
+    <string name="face_step1_hint">Free. Download it, install it and come back here.</string>
+    <string name="face_step1_done">✓ Gadgetbridge is installed</string>
+    <string name="face_step2">2. Connect my watch in Gadgetbridge</string>
+    <string name="face_step2_hint">Tap + and pick your watch. It asks for a key: in Mi Fitness → Profile → About, tap the icon several times; in Download/wearablelog open Transfer.device.log and copy the 32 characters after token=. Type 0x and paste them. Then turn off Mi Fitness.</string>
+    <string name="face_step3">3. Put Clawdy on my watch</string>
+    <string name="face_step3_hint">Gadgetbridge opens with the face: tap Install. Clawdy then moves on your watch, with your usage bars.</string>
+    <string name="face_safe">Did the watch restart? Tap here for the simple version (one bar).</string>
+    <string name="face_test">Test: send Clawdy to the watch</string>
+    <string name="face_test_sent">Sent: your watch should show DONE! and 72 / 41 / 93</string>
+    <string name="face_no_installer">Open Gadgetbridge → ⋮ → File installer and pick Clawdy_Live.bin</string>
+    <string name="deck_open">📺 Deck mode</string>
+    <string name="deck_focus">🖥️ Go to Claude</string>
+    <string name="deck_walk">🦀 Take a walk</string>
+    <string name="deck_exit">✕ Exit</string>
+    <string name="deck_done">Done on your PC</string>
+    <string name="deck_buzz_on">📳 Vibration: on</string>
+    <string name="deck_buzz_off">🔕 Vibration: off</string>
+    <string name="deck_newchat">➕ New chat</string>
+    <string name="deck_costume">🎭 Costume</string>
+</resources>

@@ -1,0 +1,6 @@
+node_modules/
+dist/
+build/
+sign/
+tools/sprites_sheet.png
+src/config.js
