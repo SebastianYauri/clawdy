@@ -42,4 +42,9 @@
     <string name="face_test">Test: send Clawdy to the watch</string>
     <string name="face_test_sent">Sent: your watch should show DONE! and 72 / 41 / 93</string>
     <string name="face_no_installer">Open Gadgetbridge → ⋮ → File installer and pick Clawdy_Live.bin</string>
+    <string name="deck_open">📺 Deck mode</string>
+    <string name="deck_focus">🖥️ Go to Claude</string>
+    <string name="deck_walk">🦀 Take a walk</string>
+    <string name="deck_exit">✕ Exit</string>
+    <string name="deck_done">Done on your PC</string>
 </resources>

@@ -2059,7 +2059,7 @@ class Widget:
         try:
             import clawdy_watchwin
             clawdy_watchwin.open_window(self.root, self.fam)
-            clawdy_watch.serve(self.watch_snapshot)      # the phone's live screen asks this PC
+            clawdy_watch.serve(self.watch_snapshot, self.watch_action)      # the phone's live screen asks this PC
         except Exception as e:
             self.log("watch", e)
 
@@ -2067,12 +2067,27 @@ class Widget:
         """Answer the Xiaomi watch app while it's turned on (`clawdy --watch-app`)."""
         try:
             if clawdy_watch.app_settings():
-                clawdy_watch.serve(self.watch_snapshot)
+                clawdy_watch.serve(self.watch_snapshot, self.watch_action)
             else:
                 clawdy_watch.stop()
         except Exception:
             pass
         self.root.after(15000, self.watch_app_loop)
+
+    def watch_action(self, name):
+        """A button on the phone's deck (called from the server's thread): run it on Tk's."""
+        def run():
+            try:
+                if name == "focus":            # the Claude Code window that needs you most
+                    open_now = sessions.open_sessions()
+                    if open_now:
+                        cs.focus_session(open_now[0])
+                elif name == "walk":
+                    self.maybe_walk(force=True)
+            except Exception as e:
+                self.log("deck", e)
+        self.root.after(0, run)
+        return True
 
     def watch_snapshot(self):
         """Called from the server's thread: only reads files and the last usage."""

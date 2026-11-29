@@ -210,6 +210,7 @@ public class MainActivity extends Activity {
             return;
         }
         status = text(getString(R.string.status_listening), 13, DIM, false, Gravity.CENTER, 12);
+        button(getString(R.string.deck_open), ORANGE, v -> startActivity(new Intent(this, DeckActivity.class)));
         button(getString(R.string.test_button), ORANGE, v ->
                 ListenService.notify(this, getString(R.string.test_title), getString(R.string.test_text), 3));
         text(getString(R.string.watch_hint), 14, DIM, false, Gravity.START, 20);

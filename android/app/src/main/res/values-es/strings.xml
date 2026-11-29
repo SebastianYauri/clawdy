@@ -40,4 +40,9 @@
     <string name="face_test">Probar: mandar a Clawdy al reloj</string>
     <string name="face_test_sent">Enviado: tu reloj debería mostrar TERMINO! y 72 / 41 / 93</string>
     <string name="face_no_installer">Abre Gadgetbridge → ⋮ → Instalador de archivos y elige Clawdy_Live.bin</string>
+    <string name="deck_open">📺 Modo deck</string>
+    <string name="deck_focus">🖥️ Ir a Claude</string>
+    <string name="deck_walk">🦀 Dar un paseo</string>
+    <string name="deck_exit">✕ Salir</string>
+    <string name="deck_done">Hecho en tu PC</string>
 </resources>

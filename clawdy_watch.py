@@ -203,19 +203,30 @@ def app_url(a=None):
     return "http://%s:%d/clawdy?k=%s" % (a.get("ip") or lan_ips()[0], a["port"], a["token"]) if a else None
 
 
+ACTIONS = ("focus", "walk")          # what the phone's deck buttons may ask for
+
+
 class _Handler(BaseHTTPRequestHandler):
     provider = None
+    actor = None
     token = ""
 
     def do_GET(self):
         url = urllib.parse.urlsplit(self.path)
-        key = urllib.parse.parse_qs(url.query).get("k", [""])[0]
-        if url.path.rstrip("/") != "/clawdy" or not secrets.compare_digest(key, self.token):
+        q = urllib.parse.parse_qs(url.query)
+        key = q.get("k", [""])[0]
+        path = url.path.rstrip("/")
+        if path not in ("/clawdy", "/clawdy/do") or not secrets.compare_digest(key, self.token):
             self.send_response(404)
             self.end_headers()
             return
         try:
-            body, code = json.dumps(self.provider(), ensure_ascii=False, separators=(",", ":")), 200
+            if path == "/clawdy/do":         # a deck button: /clawdy/do?k=…&a=focus
+                act = q.get("a", [""])[0]
+                ok = act in ACTIONS and self.actor is not None and bool(self.actor(act))
+                body, code = json.dumps({"v": 1, "ok": ok}), 200
+            else:
+                body, code = json.dumps(self.provider(), ensure_ascii=False, separators=(",", ":")), 200
         except Exception as e:  # never take the widget down for the watch
             body, code = json.dumps({"v": 1, "error": str(e)[:80]}), 500
         body = body.encode("utf-8")
@@ -233,15 +244,17 @@ class _Handler(BaseHTTPRequestHandler):
 _server = None
 
 
-def serve(provider):
-    """Answer the watch app in the background (no-op while it's off). `provider()` returns
-    the snapshot to send. Returns the URL, or None."""
+def serve(provider, actor=None):
+    """Answer the watch app and the phone in the background (no-op while it's off).
+    `provider()` returns the snapshot to send; `actor(name)` runs a deck button (ACTIONS).
+    Returns the URL, or None."""
     global _server
     a = app_settings()
     if not a:
         return None
     if not _server:
-        handler = type("Handler", (_Handler,), {"provider": staticmethod(provider), "token": a["token"]})
+        handler = type("Handler", (_Handler,), {"provider": staticmethod(provider), "token": a["token"],
+                                                "actor": staticmethod(actor) if actor else None})
         try:
             _server = ThreadingHTTPServer(("0.0.0.0", a["port"]), handler)
         except OSError:

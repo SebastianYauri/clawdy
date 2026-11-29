@@ -103,13 +103,22 @@ public class LiveView extends View {
     @Override
     protected void onMeasure(int w, int h) {
         int width = MeasureSpec.getSize(w);
-        setMeasuredDimension(width, Math.round(width * 1.05f));
+        int want = Math.round(width * 1.05f), hs = MeasureSpec.getSize(h), mode = MeasureSpec.getMode(h);
+        int height = mode == MeasureSpec.EXACTLY ? hs : mode == MeasureSpec.AT_MOST ? Math.min(want, hs) : want;
+        setMeasuredDimension(width, height);
     }
 
     @Override
-    protected void onDraw(Canvas c) {
-        float w = getWidth();
-        float cell = w / 22f;
+    protected void onDraw(Canvas canvas) {
+        // everything is laid out on a 22 x 23 grid of cells, as large as the view allows
+        float cell = Math.min(getWidth() / 22f, getHeight() / 23f);
+        canvas.save();
+        canvas.translate((getWidth() - 22 * cell) / 2, (getHeight() - 23 * cell) / 2);
+        draw(canvas, 22 * cell, cell);
+        canvas.restore();
+    }
+
+    private void draw(Canvas c, float w, float cell) {
         boolean off = "offline".equals(state);
         // how Clawdy moves in each state
         float dy = 0, dx = 0;
