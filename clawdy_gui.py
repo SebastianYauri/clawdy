@@ -889,7 +889,9 @@ class Widget:
                 floor = workarea_bottom(mon) or mon[3] - round(70 * k)   # above the Dock
             else:
                 mon = _monitor_linux(px, py, sw, sh)[0]
-                floor = workarea_bottom(mon) or mon[3]         # above a bottom panel, if any
+                # the real bottom edge: GNOME reserves the whole bottom strip for a dock that only
+                # covers the middle (and is often hidden), so its work area would leave a gap
+                floor = mon[3]
         except Exception:
             mon, floor = (0, 0, sw, sh), sh
         # the pet's feet are drawn FEET_Y units down the window (see draw()), so the window goes
@@ -3284,6 +3286,8 @@ class Widget:
             self.spawn("snow", cx + random.uniform(-75, 75), 18, random.uniform(-6, 6), 20, 4.5,
                        ph=random.uniform(0, 6))
 
+        if self.pet:                            # the pet's window does the moving: drawn off-centre,
+            self.pos = 0.0                      # it would be cut by its own edges
         bx = cx + self.pos
         k = max(0.3, 1 + dy / 60)
         self.shadow(bx, by + 3, SW / 2 * k * sx, 3.5, 0.35 * k)   # contact shadow, lighter when airborne
