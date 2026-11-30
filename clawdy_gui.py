@@ -1081,28 +1081,19 @@ class Widget:
         on each hit, rolling to a stop on the floor."""
         x, y, vx, vy, last = self._fling
         now = time.time()
-        dt = min(0.05, now - last)
         k = self.k
         cw, h = round(CW * k), round(H * k)
         mon, floor = self.pet_floor(x + cw / 2)
         top = mon[1]
-        vy += 2600 * k * dt                               # gravity
-        x, y = x + vx * dt, y + vy * dt
+        # real elapsed time, in small steps: on a slow machine the flight covers the same ground
+        # in the same time (fewer frames), instead of turning into slow motion
+        elapsed = min(0.25, max(0.0, now - last))
         hit = False
-        if x < mon[0]:
-            x, vx, hit = mon[0], -vx * 0.62, True
-        elif x > mon[2] - cw:
-            x, vx, hit = mon[2] - cw, -vx * 0.62, True
-        if y < top:
-            y, vy, hit = top, -vy * 0.5, True
-        if y >= floor:
-            y = floor
-            if abs(vy) > 160 * k:
-                vy, hit = -vy * 0.55, True
-                vx *= 0.8
-            else:
-                vy = 0.0
-                vx *= 0.86                                 # rolling friction
+        while elapsed > 1e-4:
+            dt = min(0.012, elapsed)
+            elapsed -= dt
+            x, y, vx, vy, h_ = self._fling_sub(x, y, vx, vy, dt, mon, top, floor, cw, k)
+            hit = hit or h_
         if hit:
             self.force, self.act_t = "jump", 0.0           # a squash on every bounce
             for i in range(5):
@@ -1117,6 +1108,29 @@ class Widget:
             self._home_cache = None
             return
         self._fling = [x, y, vx, vy, now]
+
+    @staticmethod
+    def _fling_sub(x, y, vx, vy, dt, mon, top, floor, cw, k):
+        """One small physics step of a thrown pet. Returns (x, y, vx, vy, bounced)."""
+        hit = False
+        if not (y >= floor and vy == 0.0):
+            vy += 2600 * k * dt                               # gravity
+        x, y = x + vx * dt, y + vy * dt
+        if x < mon[0]:
+            x, vx, hit = mon[0], -vx * 0.62, True
+        elif x > mon[2] - cw:
+            x, vx, hit = mon[2] - cw, -vx * 0.62, True
+        if y < top:
+            y, vy, hit = top, -vy * 0.5, True
+        if y >= floor:
+            y = floor
+            if abs(vy) > 160 * k:
+                vy, hit = -vy * 0.55, True
+                vx *= 0.8
+            else:
+                vy = 0.0
+                vx *= 0.86 ** (dt * 60)                        # rolling friction, per second not per frame
+        return x, y, vx, vy, hit
 
     def pet_roam(self, dt):
         """Pets wander along the bottom edge while they walk; the desktop walks are theirs already."""
@@ -2308,7 +2322,8 @@ class Widget:
             return
         except Exception as e:                  # a bug in one frame must not freeze the window
             self.crash(e)
-        moving = self.cur_act not in (None, "sleep", "look", "stand", "stretch") or self.walk or self.away
+        moving = (self.cur_act not in (None, "sleep", "look", "stand", "stretch") or self.walk or self.away
+                  or self._fling)
         busy = (0.0 < self.e < 1.0 or self.col_in or self.panel_in or self.target != self.e or moving
                 or self.held or time.time() < max(self.dizzy_until, self.land_until))
         period = 1.0 / (FPS_FAST if busy else FPS)

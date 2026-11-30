@@ -9,6 +9,10 @@ All notable changes to Clawdy are listed here. Versions follow
   edge and end up on the other side of the screen. Now it only wanders a short
   way around the spot where you left it (or where it landed after a throw, or
   the corner you picked) and walks back to that spot when it stops.
+- **Throws at full speed on slower machines.** The flight is computed from the
+  real time elapsed, in small steps, so a machine that draws fewer frames still
+  sees the pet fly as far and as fast instead of in slow motion; and it draws
+  at 60 fps while flying.
 
 ## 1.4.9
 
