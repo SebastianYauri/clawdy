@@ -26,8 +26,11 @@ for slot in head face body fx; do
 done
 install -d "$PKG/usr/lib/clawdy/assets/codex-pet/clawdy"
 install -m 644 "$ROOT"/assets/codex-pet/clawdy/* "$PKG/usr/lib/clawdy/assets/codex-pet/clawdy/"
-install -d "$PKG/usr/lib/clawdy/assets/anim/sleigh"
-install -m 644 "$ROOT"/assets/anim/sleigh/* "$PKG/usr/lib/clawdy/assets/anim/sleigh/"
+for anim in "$ROOT"/assets/anim/*/; do                    # every ride's frames: the sleigh, the freighter...
+    name=$(basename "$anim")
+    install -d "$PKG/usr/lib/clawdy/assets/anim/$name"
+    install -m 644 "$anim"* "$PKG/usr/lib/clawdy/assets/anim/$name/"
+done
 install -d "$PKG/usr/lib/clawdy/assets/gnome/focus@clawdy.app"
 install -m 644 "$ROOT"/assets/gnome/focus@clawdy.app/* "$PKG/usr/lib/clawdy/assets/gnome/focus@clawdy.app/"
 install -m 644 "$ROOT/assets/icon.png" "$PKG/usr/share/icons/hicolor/256x256/apps/clawdy.png"
