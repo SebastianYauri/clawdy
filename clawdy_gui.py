@@ -4529,13 +4529,13 @@ class PopupMenu:
         # A menu that opens under a still cursor gets no Enter event; the pointer position says it
         # is there. Only early on: once the pointer leaves to a Wayland window, X11 keeps reporting
         # its last position inside the menu, and the menu would never close.
-        if now - self.opened < 6 and self.pointer_inside():
+        if now - self.opened < 1.5 and self.pointer_inside():
             self.left_at = None
         if self.left_at and now - self.left_at > LEAVE_CLOSE:
             self.close()
             return
-        if now - self.last_motion > 45:         # safety net: nothing moved in a long while
-            self.close()
+        if now - self.last_motion > 6:          # no motion over the menu for a while: the pointer is
+            self.close()                        # elsewhere (Wayland doesn't always say it left)
             return
         self.win.after(200, self.watch)
 
@@ -4547,7 +4547,7 @@ class PopupMenu:
         except (tk.TclError, KeyError):
             focus = None
         if focus is None and time.time() - self.opened > 0.4:   # clicked somewhere else
-            if time.time() - self.opened < 6 and self.pointer_inside():
+            if time.time() - self.opened < 1.5 and self.pointer_inside():
                 return
             self.close()
 
