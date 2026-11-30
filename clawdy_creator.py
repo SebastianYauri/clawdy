@@ -18,8 +18,8 @@ GROUPS = [("classic", ["none", "cowboy", "chef", "pirate", "astronaut", "ninja"]
           ("halloween", ["witch", "pumpkin", "ghost", "vampire", "frank"]),
           ("xmas", ["santa", "elf", "reindeer", "snowman", "gingerbread", "tree"]),
           ("avengers", ["iron", "captain", "thunder", "hulk", "spidey", "doom"]),
-          ("starwars", ["jedi", "sith", "trooper", "droid", "hunter", "wookiee"]),
-          ("potter", ["wizard", "bookworm", "ginger", "headmaster", "potions", "darklord"])]
+          ("starwars", ["yoda", "sith", "trooper", "droid", "hunter", "wookiee"]),
+          ("potter", ["wizard", "bookworm", "ginger", "dumbledore", "snape", "voldemort"])]
 
 
 class Creator:

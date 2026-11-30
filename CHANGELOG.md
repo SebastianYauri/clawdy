@@ -18,6 +18,14 @@ All notable changes to Clawdy are listed here. Versions follow
   clash that knocks them both back, and step back to salute. Every clash flashes where the
   blades actually cross (a bright core, a star and a ring) with a spray of
   sparks and a little shake, and fast swings leave a thin arc of light.
+- **Star Wars and Harry Potter by name, each with its own move.** Yoda joins the
+  collection (green saber; lifts stones with the Force, then a flip). Vader breathes
+  and draws his red blade, R2-D2 projects a flickering hologram, the Mandalorian
+  hops on his jetpack and says "This is the way", Chewbacca flies off across the
+  top of the screen in his freighter, and Harry chases the Golden Snitch until he
+  catches it. Dumbledore has a new robe of stars, a gold-banded hat and half-moon
+  spectacles; Snape his black hair, frock coat and cape, a cauldron and "Always.";
+  Voldemort a pale, noseless face, tattered robes and the Dark Mark in the sky.
 - **System monitors show Clawdy's own memory.** On Linux, Clawdy started from a
   terminal (the installer, or relaunched after an update) shared that
   terminal's group, so tools like GNOME Resources showed everything in it

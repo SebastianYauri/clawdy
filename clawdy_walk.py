@@ -228,24 +228,25 @@ def _monitor_mac(x, y, sw, sh):
 # ---------------------------------------------------------------- the sprite
 
 FLIERS = ("vampire", "ghost", "witch", "pumpkin", "iron", "thunder", "doom", "hunter",
-          "wizard", "bookworm", "ginger", "headmaster", "potions", "darklord")
+          "wizard", "bookworm", "ginger", "headmaster", "potions", "darklord", "snape", "voldemort", "dumbledore")
 BROOMS = ("witch", "wizard", "bookworm", "ginger")     # these ride a broom   # these leave by air instead of the rope
 WEBBED = ("spidey",)                                # swings from the top of the screen on a web
-SLEIGH = ("santa", "reindeer")                      # these take the sleigh
-FLOORED = ("frank", "snowman", "tree", "gingerbread", "hulk", "captain", "droid", "trooper")   # these go along the bottom of the screen, each its way
+SLEIGH = ("santa", "reindeer", "wookiee")           # these take a ride across the top: the sleigh, or the freighter
+RIDES = {"wookiee": ("falcon", 4, (24, 10))}        # costume: (frames dir, count, seat); the rest take the sleigh
+FLOORED = ("frank", "snowman", "tree", "gingerbread", "hulk", "captain", "droid", "trooper", "yoda", "sith")   # these go along the bottom of the screen, each its way
 SLEIGH_FRAMES = 12
 SLEIGH_SEAT = (51, 14)                              # where Clawdy sits in a sleigh frame (grid units)
 SLEIGH_PX = 0.5                                     # a sleigh image pixel is half a grid unit (fine detail)
 
 
-def sleigh_frames(widget):
-    """The sleigh's frames as rect runs, or None if the files aren't there."""
+def sleigh_frames(widget, ride="sleigh", count=SLEIGH_FRAMES):
+    """A ride's frames as rect runs, or None if the files aren't there."""
     import clawdy_system as cs
     from clawdy_skins import frame_runs
     out = []
     try:
-        for i in range(SLEIGH_FRAMES):
-            runs, w, h = frame_runs(widget.skins.tk, cs.resource("assets", "anim", "sleigh", "%d.png" % i))
+        for i in range(count):
+            runs, w, h = frame_runs(widget.skins.tk, cs.resource("assets", "anim", ride, "%d.png" % i))
             out.append(runs)
         return out, w, h
     except Exception:
@@ -519,8 +520,9 @@ class Walk:
         self.costume = widget.costume()
         self.gw, self.gh, self.frames = GW, GH, None
         self.fs = 1.0                            # grid units per frame pixel
+        self.ride, count, self.seat = RIDES.get(self.costume, ("sleigh", SLEIGH_FRAMES, SLEIGH_SEAT))
         if self.costume in SLEIGH:
-            got = sleigh_frames(widget)
+            got = sleigh_frames(widget, self.ride, count)
             if got:
                 self.frames, fw, fh = got
                 self.fs = SLEIGH_PX if fw > 64 else 1.0
@@ -564,8 +566,8 @@ class Walk:
 
         x0 = self.pcx - self.pw / 2
         if self.mode == "sleigh":
-            self.x0, self.y0 = self.pcx - SLEIGH_SEAT[0] * p, self.pcy - SLEIGH_SEAT[1] * p
-            self.v = 190 * k
+            self.x0, self.y0 = self.pcx - self.seat[0] * p, self.pcy - self.seat[1] * p
+            self.v = (320 if self.ride == "falcon" else 190) * k
             self.out = min(160 * k, max(0.0, self.mon[2] - self.x0 - self.pw))
             self.phases = [("up", 2.0), ("cross", max(0.5, (self.mon[2] - (self.x0 + self.out)) / self.v)),
                            ("wrap", max(0.5, (self.x0 - self.out - self.mon[0] + self.pw) / self.v)), ("land", 2.2)]
@@ -695,9 +697,15 @@ class Walk:
         bob = math.sin(self.t * 2.4) * 3 * k
         # magic dust streams off the runners and drifts down behind
         self.trail = [(tx, ty + (self.t - born) * 6, col, born) for tx, ty, col, born in self.trail if self.t - born < 0.9]
-        if int(self.t * 30) % 2 == 0:
+        if self.ride == "falcon":                # the freighter: a streak of blue engine light
+            if int(self.t * 30) % 2 == 0:
+                self.trail.append((random.uniform(-1, 2), random.uniform(gh * 0.48, gh * 0.62),
+                                   random.choice(("#8cd9ff", "#ffffff", "#5ab4ff")), self.t))
+        elif int(self.t * 30) % 2 == 0:
             self.trail.append((random.uniform(0, 14), random.uniform(gh * 0.55, gh * 0.85),
                                random.choice(("#ffd75a", "#ffffff", "#8cd9ff", "#ffb347")), self.t))
+        if self.ride == "falcon":
+            bob *= 0.4
         self.draw_frame(int(self.t * 12) % len(self.frames), x, y + bob,
                         extra=[(round(tx), round(ty), 1, 1, col) for tx, ty, col, _ in self.trail if ty < gh])
 
@@ -725,7 +733,7 @@ class Walk:
         x0, y0, D, k, c = self.x0, self.y0, self.D, self.w.k, self.costume
         lift = {"witch": 110, "vampire": 80, "ghost": 60, "pumpkin": 0, "iron": 130, "thunder": 120, "doom": 70,
                 "hunter": 120, "wizard": 120, "bookworm": 100, "ginger": 90, "headmaster": 60, "potions": 50,
-                "darklord": 80}[c] * k
+                "darklord": 80, "snape": 70, "voldemort": 90, "dumbledore": 60}.get(c, 80) * k
         cx, cy = x0 - D, y0 - lift
         if name == "out":
             e = ease(q)
@@ -758,7 +766,9 @@ class Walk:
                 self.trail.append((random.randint(10, 15), random.randint(OY + 4, OY + 9),
                                    random.choice(("#c77dff", "#ffd75a", "#8cd9ff")), self.t))
             self.draw("broom", x, y + swoop, lean=lean, extra=[(tx, ty, 1, 1, col) for tx, ty, col, _ in self.trail])
-        elif c in ("iron", "thunder", "doom", "hunter", "headmaster", "potions", "darklord"):
+        elif c in ("iron", "thunder", "doom", "hunter", "headmaster", "potions", "darklord", "snape", "voldemort",
+                   "dumbledore"):
+            c = {"dumbledore": "headmaster", "snape": "potions", "voldemort": "darklord"}.get(c, c)
             self.trail = [(tx, ty, col, born) for tx, ty, col, born in self.trail if self.t - born < 0.45]
             if c == "iron":                      # repulsors: blue jets under the feet, leans into the flight
                 cols, ty0, ty1 = ("#8ee8ff", "#ffffff", "#5ad0ff"), OY + 9, OY + 13
@@ -832,6 +842,12 @@ class Walk:
         c, k = self.costume, self.w.k
         if c == "droid":                         # rolls along, rocking, no steps
             self.draw("stand", x, stand - abs(math.sin(self.t * 10)) * 1 * k, lean=math.sin(self.t * 9) * 0.4)
+            return
+        if c == "yoda":                          # small hops, the little master's gait
+            self.draw("hop", x, stand - abs(math.sin(self.t * 7)) * 5 * k, int(self.t * 7) % 2)
+            return
+        if c == "sith":                          # a slow, heavy stride
+            self.draw("walk", x, stand, int(self.t * 5), lean=math.sin(self.t * 3) * 0.15)
             return
         if c == "trooper":                       # a stiff march
             self.draw("stomp", x, stand, int(self.t * 10))
