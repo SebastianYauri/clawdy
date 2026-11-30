@@ -151,7 +151,7 @@ def _relaunch(cmd):
     """Reopen the widget once this one has exited."""
     if cs.WIN:
         return
-    subprocess.Popen(["sh", "-c", 'sleep 1.5; exec "$@"', "sh"] + list(cmd),
+    subprocess.Popen(["sh", "-c", 'sleep 1.5; exec "$@"', "sh"] + cs.own_scope(cmd),
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 

@@ -169,6 +169,17 @@ def launch_cmd():
     return [_gui_python(), MAIN]
 
 
+def own_scope(cmd):
+    """On Linux with systemd, the command wrapped to run in its own transient app scope, so system
+    monitors (GNOME Resources, System Monitor) count Clawdy alone, not the terminal or the app that
+    happened to start it (e.g. the Claude Code session that installed or updated it)."""
+    if WIN or MAC or not shutil.which("systemd-run"):
+        return list(cmd)
+    unit = "app-clawdy-%d-%d" % (os.getpid(), int(time.time() * 1000) % 100000)
+    return ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--unit=" + unit,
+            "--description=Clawdy"] + list(cmd)
+
+
 def hook_entry():
     """Our entry for Claude Code's settings.json."""
     base = {"type": "command", "async": True, "timeout": 10}

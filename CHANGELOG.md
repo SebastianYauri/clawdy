@@ -9,6 +9,11 @@ All notable changes to Clawdy are listed here. Versions follow
   edge and end up on the other side of the screen. Now it only wanders a short
   way around the spot where you left it (or where it landed after a throw, or
   the corner you picked) and walks back to that spot when it stops.
+- **System monitors show Clawdy's own memory.** On Linux, Clawdy started from a
+  terminal (the installer, or relaunched after an update) shared that
+  terminal's group, so tools like GNOME Resources showed everything in it
+  (e.g. a Claude Code session) as "Clawdy", around 800 MB. It now starts in its
+  own app scope: tens of MB.
 - **Throws at full speed on slower machines.** The flight is computed from the
   real time elapsed, in small steps, so a machine that draws fewer frames still
   sees the pet fly as far and as fast instead of in slow motion; and it draws

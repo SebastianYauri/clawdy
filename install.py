@@ -74,7 +74,11 @@ def main():
     shutil.rmtree(os.path.join(DEST, "assets", "gnome"), ignore_errors=True)
     shutil.copytree(os.path.join(SRC, "assets", "gnome"), os.path.join(DEST, "assets", "gnome"))
     add_to_menu(main_py)
-    subprocess.Popen([sys.executable, main_py], start_new_session=True,
+    launch = [sys.executable, main_py]
+    if sys.platform.startswith("linux") and shutil.which("systemd-run"):    # its own app scope (see own_scope)
+        launch = ["systemd-run", "--user", "--scope", "--quiet", "--collect",
+                  "--unit=app-clawdy-%d" % os.getpid(), "--description=Clawdy"] + launch
+    subprocess.Popen(launch, start_new_session=True,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     print("Done: Clawdy is open. The first time it asks what to connect.")
 
