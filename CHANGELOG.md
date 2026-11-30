@@ -3,7 +3,7 @@
 All notable changes to Clawdy are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## 1.4.8
+## 1.4.9
 
 - **Fix: the pet stands flush on the bottom edge.** Its window is placed from
   where the feet are actually drawn, scaled with the chosen size, against the
