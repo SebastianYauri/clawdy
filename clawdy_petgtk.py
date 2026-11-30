@@ -77,7 +77,7 @@ class PetWindow:
         win.move(-10000, -10000)
         win.show_all()
         self.win, self.area = win, area
-        self.GLib.timeout_add(100, self._pump)    # a safety net: frames are shown as they come (push)
+        self.GLib.timeout_add(50, self._pump)     # a safety net: frames are shown as they come (push)
         return False
 
     def _pump(self):
@@ -100,12 +100,6 @@ class PetWindow:
                 self.win.move(x, y)
             self.frame = frame
             self.area.queue_draw()
-            win = self.area.get_window()
-            if win is not None:                    # paint now, with the move: no frame where they disagree
-                try:
-                    win.process_updates(False)
-                except Exception:
-                    pass
         return True
 
     def _draw(self, area, cr):
@@ -235,7 +229,7 @@ class PetWindow:
                 pass
         if not self._wake:                         # show it now, in step with Clawdy's own frames
             self._wake = True
-            self.GLib.idle_add(self._show, priority=self.GLib.PRIORITY_HIGH_IDLE)
+            self.GLib.idle_add(self._show)         # default idle: after input and GTK's own redraws
 
     def _show(self):
         self._wake = False
