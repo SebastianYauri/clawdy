@@ -184,6 +184,7 @@ STRINGS = {
     "sessions.idle": ("ready", "lista"),
     "walk.busy": ("busy, can't go out now", "ocupado, ahora no puede salir"),
     "drag.held": ("Wheee!", "¡Wiii!"),
+    "drag.caught": ("caught!", "¡atrapado!"),
     "drag.dizzy": ("So dizzy…", "Mareado…"),
     "share.title": ("My Claude usage", "Mi uso de Claude"),
     "share.footer": ("Get it on {link}", "Descárgalo en {link}"),

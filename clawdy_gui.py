@@ -1065,6 +1065,15 @@ class Widget:
         x, y, vx, vy, last = self._fling
         now = time.time()
         dt = min(0.05, now - last)
+        # bullet time: when the pointer comes close, the flight slows right down so it can be caught
+        try:
+            px, py = self.root.winfo_pointerxy()
+            cxp, cyp = x + CW * self.k / 2, y + H * self.k / 2
+            near = math.hypot(px - cxp, py - cyp)
+            if near < 220 * self.k:
+                dt *= 0.25 + 0.75 * max(0.0, (near - 60 * self.k) / (160 * self.k))
+        except tk.TclError:
+            pass
         k = self.k
         cw, h = round(CW * k), round(H * k)
         mon, floor = self.pet_floor(x + cw / 2)
@@ -1406,6 +1415,14 @@ class Widget:
     def press(self, ev):
         if self.popup_menu:
             self.popup_menu.close()
+        if self.pet and self._fling:             # caught in the air: it stops right there, in your hand
+            self._fling = None
+            self.force = None
+            self.press_panel(ev)
+            self.held = True
+            self._press = None                   # a catch, not a click: no menu on release
+            self.note_until, self.note_text, self.note_color = time.time() + 1.0, tr("drag.caught"), ORANGE
+            return
         if ev.y / self.k > INFO_Y - 7 and self.upd_state == "available":
             self._drag = False
             self.install_update()
