@@ -45,6 +45,7 @@ class Skins:
             runs = self.load(path)
         except Exception:
             runs = None                    # half-saved or not a PNG: draw nothing
+            note_failure(path)
         self.cache[path] = (mtime, runs)
         return runs
 
@@ -62,6 +63,7 @@ class Skins:
             out = split_skin(pix, cells, f)
         except Exception:
             out = ({}, [])
+            note_failure(path)
         self.splits[path] = (mtime, out)
         return out
 
@@ -105,6 +107,27 @@ class Skins:
         at the image's own resolution (an HD part draws with half-size pixels)."""
         f, pix = self.native(path)
         return merge_runs(pix, SIZE * f, CELL / f)
+
+
+_NOTED = set()
+
+
+def note_failure(path):
+    """A part that can't be read is skipped, but written once to clawdy.log, so a costume that
+    doesn't show on someone's machine can be explained."""
+    if path in _NOTED:
+        return
+    _NOTED.add(path)
+    try:
+        import traceback
+        from datetime import datetime
+        import clawdy_system as cs
+        from clawdy_version import VERSION
+        with open(os.path.join(os.path.dirname(cs.USAGE_CACHE), "clawdy.log"), "a", encoding="utf-8") as f:
+            f.write("%s Clawdy %s: can't read %s\n%s\n" % (datetime.now().isoformat(timespec="seconds"), VERSION,
+                                                           path, traceback.format_exc()))
+    except Exception:
+        pass
 
 
 def merge_runs(pix, n=SIZE, cell=CELL):
