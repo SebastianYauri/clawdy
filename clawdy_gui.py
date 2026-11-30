@@ -671,6 +671,7 @@ class Widget:
         self._mon_cache = None                      # (when, rect) of the monitor Clawdy was last on
         self._screens = None                        # the monitor layout, to notice a screen plugged or unplugged
         self._pet_frame = None                      # the last frame handed to the GTK pet window
+        self._xy = None                             # where the window was last asked to go
         self._fling = None                          # pet thrown: [x, y, vx, vy, last time]
         self._duel_last = {}                        # duelists' last x, to step their feet
         self._rec = None                            # drawing commands being recorded for it (see rect())
@@ -861,7 +862,7 @@ class Widget:
         self.panel.update_idletasks()
         self.round_corners(self.panel, pw, h)
         self.set_alpha(0.0)
-        self.root.geometry("+%d+%d" % self.home_xy())
+        self.move_to(*self.home_xy())
         self._placed = True
         self.root.after(5000, self.watch_screens)
 
@@ -977,7 +978,7 @@ class Widget:
         x, y = self.root.winfo_x(), self.root.winfo_y()
         if self._monitor_of(mons, x + cw // 2, y + h // 2) or self.held or self._drag:
             return
-        self.root.geometry("+%d+%d" % self.home_xy())
+        self.move_to(*self.home_xy())
 
     def toggle_pet(self):
         """Switch between the card and a free-roaming pet."""
@@ -998,7 +999,7 @@ class Widget:
             self.pet_shaper = None
             self.anchor(False)
             self.round_corners(self.root, cw, h)
-        self.root.geometry("+%d+%d" % self.home_xy())
+        self.move_to(*self.home_xy())
         if self.tray:
             self.tray.refresh()
 
@@ -1102,7 +1103,7 @@ class Widget:
                 a = random.uniform(0, 2 * math.pi)
                 self.spawn("dust", SCENE_W / 2, 108, math.cos(a) * 50, math.sin(a) * 30, 0.4)
             self.dizzy_until = now + 1.6
-        self.root.geometry("+%d+%d" % (round(x), round(y)))
+        self.move_to(round(x), round(y))
         if y >= floor and vy == 0.0 and abs(vx) < 25 * k:   # at rest
             self._fling = None
             self.force = None
@@ -1136,7 +1137,7 @@ class Widget:
 
     def pet_roam(self, dt):
         """Pets wander along the bottom edge while they walk; the desktop walks are theirs already."""
-        if self._fling or abs(self.root.winfo_y() - self.pet_floor()[1]) > 3:
+        if self._fling or abs(self.win_xy()[1] - self.pet_floor()[1]) > 3:
             return                                # perched up on the screen, or flying: no walking
         if self._drag or self.col_in or self.panel_in or self.popup_menu or self.e > 0:
             return
@@ -1146,7 +1147,7 @@ class Widget:
             self._pet_mon = self.pet_floor()[0]
         mon = self._pet_mon
         home = self.pet_home()
-        x0 = self.root.winfo_x()
+        x0 = self.win_xy()[0]
         walking = (self.v_walks.get() and not self.v_lock.get()
                    and self.cur_act in ("walk", "run", "zombie"))
         if walking:                               # a short stroll around its spot, never across the screen
@@ -1163,7 +1164,7 @@ class Widget:
             self.dir = 1 if home > x0 else -1
         else:
             return
-        self.root.geometry("+%d+%d" % (round(x), self.root.winfo_y()))
+        self.move_to(round(x), self.win_xy()[1])
 
     def pet_home(self):
         """The x where the pet was left (dragged, dropped or sent to a corner), read now and then."""
@@ -1172,7 +1173,7 @@ class Widget:
         if c is None or now - c[0] > 2.0:
             x = cs.load_config().get("pet_x")
             if x is None:
-                x = self.root.winfo_x()
+                x = self.win_xy()[0]
             self._home_cache = c = (now, int(x))
         return c[1]
 
@@ -1196,7 +1197,7 @@ class Widget:
             x = mon[0] + round(30 * k) if "l" in corner else mon[2] - cw - round(30 * k)
             y = mon[1] + round(30 * k) if "t" in corner else mon[3] - h - round(60 * k)
             cs.update_config(corner=corner, pos=[x, y])
-        self.root.geometry("+%d+%d" % (x, y))
+        self.move_to(x, y)
         self._pet_frame = None
 
     # ------------------------------------------------ updates
@@ -1278,6 +1279,18 @@ class Widget:
         if self.costume_pref == "auto":
             return character.preset(self.costume(), self.character["color"])
         return self.character
+
+    def move_to(self, x, y):
+        """Moves the window and remembers where: the window manager confirms a move a frame or two
+        later, and the pet's GTK window must follow the position asked for, not the stale one."""
+        x, y = int(round(x)), int(round(y))
+        self._xy = (x, y)
+        self.root.geometry("+%d+%d" % (x, y))
+
+    def win_xy(self):
+        if self.pet and self._xy:                 # the pet only moves when we move it
+            return self._xy
+        return self.root.winfo_x(), self.root.winfo_y()
 
     def set_costume(self, value):
         """A preset by name, or "auto" for the seasonal one."""
@@ -1371,13 +1384,14 @@ class Widget:
         self.col_canvas.config(width=cw, height=h)
         self.pcanvas.config(width=pw, height=h)
         if self._anchor:
-            self.root.geometry("+%d+%d" % (right - cw, self.root.winfo_y()))
+            self.move_to(right - cw, self.win_xy()[1])
         else:
-            self.root.geometry("%dx%d+%d+%d" % (cw, h, right - cw, self.root.winfo_y()))
+            self.root.geometry("%dx%d+%d+%d" % (cw, h, right - cw, self.win_xy()[1]))
+            self._xy = (right - cw, self.win_xy()[1])
         self.panel.geometry("%dx%d" % (pw, h))
         self.root.update_idletasks()
         if self.pet:
-            self.root.geometry("+%d+%d" % (self.root.winfo_x(), self.pet_floor()[1]))   # feet back on the floor
+            self.move_to(self.win_xy()[0], self.pet_floor()[1])   # feet back on the floor
         else:
             self.round_corners(self.root, cw, h)
         self.round_corners(self.panel, pw, h)
@@ -1518,7 +1532,7 @@ class Widget:
             self.popup_menu.close()
         self._press = (ev.x_root, ev.y_root, time.time())
         self._drag = not self.v_lock.get()       # pinned: clicks work, dragging doesn't move it
-        self._dx, self._dy = ev.x_root - self.root.winfo_x(), ev.y_root - self.root.winfo_y()
+        self._dx, self._dy = ev.x_root - self.win_xy()[0], ev.y_root - self.win_xy()[1]
 
     def toggle_pin(self):
         self.pinned = self.v_pin.get()
@@ -1598,15 +1612,15 @@ class Widget:
             if self.pet:                         # put down: it stays there; thrown: it flies and bounces
                 vx, vy = self._vel
                 if math.hypot(vx, vy) > 700:
-                    self._fling = [float(self.root.winfo_x()), float(self.root.winfo_y()),
+                    self._fling = [float(self.win_xy()[0]), float(self.win_xy()[1]),
                                    max(-3200.0, min(3200.0, vx)), max(-3200.0, min(3200.0, vy)), time.time()]
                 else:
-                    x, y = self.pet_clamp(self.root.winfo_x(), self.root.winfo_y())
+                    x, y = self.pet_clamp(*self.win_xy())
                     floor = self.pet_floor(x + round(CW * self.k) / 2)[1]
                     if floor - y < 90 * self.k:          # put down near the floor: it lands on it
                         self._fling = [float(x), float(y), 0.0, 0.0, time.time()]
                     else:                                # up on the screen: it stays perched there
-                        self.root.geometry("+%d+%d" % (x, y))
+                        self.move_to(x, y)
                         cs.update_config(pet_x=x, pet_y=y)
                         self._home_cache = None
             else:
@@ -1792,7 +1806,7 @@ class Widget:
         nx, ny = ev.x_root - self._dx, ev.y_root - self._dy
         if self.pet:                              # a pet can't be pushed through the floor or off the sides
             nx, ny = self.pet_clamp(nx, ny)
-        self.root.geometry("+%d+%d" % (nx, ny))
+        self.move_to(nx, ny)
         now = time.time()
         p = getattr(self, "_press", None)
         if p and not self.held and abs(ev.x_root - p[0]) + abs(ev.y_root - p[1]) >= 6:
@@ -4500,7 +4514,7 @@ class Widget:
             self.layer(mark, "dyn")
             if gtk:
                 ops, self._rec = self._rec, None
-                frame = (self.root.winfo_x(), self.root.winfo_y(), self.card_w(), round(H * self.k), ops)
+                frame = (*self.win_xy(), self.card_w(), round(H * self.k), ops)
                 if frame != self._pet_frame:          # nothing changed: nothing to repaint
                     self._pet_frame = frame
                     self.petwin.push(*frame)

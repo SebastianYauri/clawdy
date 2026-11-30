@@ -3,6 +3,17 @@
 All notable changes to Clawdy are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.4.11
+
+- **Smoother throws.** The pet's window follows the position Clawdy asks for, not
+  the one the window manager confirms a frame or two later (frames repeated, then
+  jumped double), and each frame is shown as soon as it's made instead of on a
+  separate timer that skipped one every so often.
+- **Every desktop ride ships on Linux.** The .deb now carries all the ride frames
+  (Chewbacca's freighter was missing, so he walked instead of flying).
+- **A costume part that can't be read is written to clawdy.log** instead of being
+  skipped silently.
+
 ## 1.4.10
 
 - **The pet stays where you put it.** It used to stroll along the whole bottom

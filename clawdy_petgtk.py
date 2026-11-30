@@ -45,6 +45,7 @@ class PetWindow:
         self.closed = False
         self.pressed = False
         self.last_pos = None
+        self._wake = False
         GLib.idle_add(self._build)
         if own_loop:                              # no tray icon spinning GTK for us
             threading.Thread(target=Gtk.main, daemon=True).start()
@@ -76,7 +77,7 @@ class PetWindow:
         win.move(-10000, -10000)
         win.show_all()
         self.win, self.area = win, area
-        self.GLib.timeout_add(16, self._pump)
+        self.GLib.timeout_add(100, self._pump)    # a safety net: frames are shown as they come (push)
         return False
 
     def _pump(self):
@@ -99,6 +100,12 @@ class PetWindow:
                 self.win.move(x, y)
             self.frame = frame
             self.area.queue_draw()
+            win = self.area.get_window()
+            if win is not None:                    # paint now, with the move: no frame where they disagree
+                try:
+                    win.process_updates(False)
+                except Exception:
+                    pass
         return True
 
     def _draw(self, area, cr):
@@ -226,6 +233,14 @@ class PetWindow:
                 self.frames.put_nowait((x, y, w, h, ops))
             except queue.Empty:
                 pass
+        if not self._wake:                         # show it now, in step with Clawdy's own frames
+            self._wake = True
+            self.GLib.idle_add(self._show, priority=self.GLib.PRIORITY_HIGH_IDLE)
+
+    def _show(self):
+        self._wake = False
+        self._pump()
+        return False
 
     def poll(self):
         """Deliver the mouse to the widget's own handlers, on the Tk thread."""
