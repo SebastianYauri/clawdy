@@ -1065,15 +1065,6 @@ class Widget:
         x, y, vx, vy, last = self._fling
         now = time.time()
         dt = min(0.05, now - last)
-        # bullet time: when the pointer comes close, the flight slows right down so it can be caught
-        try:
-            px, py = self.root.winfo_pointerxy()
-            cxp, cyp = x + CW * self.k / 2, y + H * self.k / 2
-            near = math.hypot(px - cxp, py - cyp)
-            if near < 220 * self.k:
-                dt *= 0.25 + 0.75 * max(0.0, (near - 60 * self.k) / (160 * self.k))
-        except tk.TclError:
-            pass
         k = self.k
         cw, h = round(CW * k), round(H * k)
         mon, floor = self.pet_floor(x + cw / 2)

@@ -19,8 +19,7 @@ All notable changes to Clawdy are listed here. Versions follow
 - **Throw your pet.** In pet mode, put Clawdy down anywhere and it stays there
   (it remembers the spot); fling it and it flies with gravity, bounces off the
   edges of the screen and the floor, losing a little energy each time with a
-  puff of dust, gets dizzy and rolls to a stop. It's easy to catch in the air:
-  the flight slows right down as the pointer comes near, and a click grabs it
+  puff of dust, gets dizzy and rolls to a stop. A click catches it in the air,
   on the spot ("caught!").
 - **HD parts and skins.** A part or skin can be a 64×64 PNG: same layout as the
   32×32 ones at twice the detail (thin lines, curves, bevels), drawn with
