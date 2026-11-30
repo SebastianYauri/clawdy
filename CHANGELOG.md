@@ -5,6 +5,9 @@ All notable changes to Clawdy are listed here. Versions follow
 
 ## 1.4.8
 
+- **Fix: the corner buttons.** They move Clawdy to that corner of the monitor
+  it is on now (not of the whole desktop) and the spot is kept; in pet mode the
+  top corners perch it on the top edge. The chosen corner stays highlighted.
 - **Fix: the pet vanished on some two-monitor Linux setups.** Monitors were
   only found with `xrandr` (and the top bar with `xprop`); where those tools
   aren't installed, Clawdy took the whole desktop as one screen and the pet's

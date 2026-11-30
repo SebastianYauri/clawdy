@@ -1120,8 +1120,26 @@ class Widget:
         self.root.geometry("+%d+%d" % (round(x), self.root.winfo_y()))
 
     def set_corner(self, corner):
-        cs.update_config(corner=corner, pos=None, pet_x=None)
-        self.root.geometry("+%d+%d" % self.home_xy())
+        """Move to a corner of the monitor Clawdy is on now (not of the whole desktop), and stay
+        there: the spot is saved like a drag. A pet takes the corner too, perched at the top."""
+        k = self.k
+        cw, h = round(CW * k), round(H * k)
+        self._fling = None
+        cx = self.root.winfo_rootx() + cw // 2
+        cy = self.root.winfo_rooty() + h // 2
+        if self.pet:
+            mon, floor = self.pet_floor(cx)
+            top = self.monitor_at(cx, max(mon[1], min(mon[3] - 1, cy)))[1]
+            x = mon[0] + round(24 * k) if "l" in corner else mon[2] - cw - round(24 * k)
+            y = top if "t" in corner else floor
+            cs.update_config(corner=corner, pos=None, pet_x=x, pet_y=y if "t" in corner else None)
+        else:
+            mon = self.monitor_at(cx, cy)                  # (x0, top below the bar, x1, y1)
+            x = mon[0] + round(30 * k) if "l" in corner else mon[2] - cw - round(30 * k)
+            y = mon[1] + round(30 * k) if "t" in corner else mon[3] - h - round(60 * k)
+            cs.update_config(corner=corner, pos=[x, y])
+        self.root.geometry("+%d+%d" % (x, y))
+        self._pet_frame = None
 
     # ------------------------------------------------ updates
 
@@ -1749,7 +1767,7 @@ class Widget:
              lambda: cs.load_config().get("source", "auto"), w.set_source, 4),
             ("pills", tr("menu.done_after"), list(DONE_AFTER), lambda: w.done_after, w.set_done_after, 4),
             ("pills", tr("menu.corner"), [("tl", "↖"), ("tr", "↗"), ("bl", "↙"), ("br", "↘")],
-             lambda: cs.load_config().get("corner", "tr") if not cs.load_config().get("pos") else None, w.set_corner, 4),
+             lambda: cs.load_config().get("corner", "tr"), w.set_corner, 4),
             ("pills", tr("menu.size"), [(v, tr(l)) for v, l in SIZES], lambda: w.scale, w.set_scale, 3),
             ("action", tr("menu.skin"), lambda: w.root.after(50, w.open_creator)),
             ("action", tr("menu.codexpet"), w.install_codex_pet),
