@@ -1558,8 +1558,12 @@ class Widget:
                                    max(-3200.0, min(3200.0, vx)), max(-3200.0, min(3200.0, vy)), time.time()]
                 else:
                     x, y = self.pet_clamp(self.root.winfo_x(), self.root.winfo_y())
-                    self.root.geometry("+%d+%d" % (x, y))
-                    cs.update_config(pet_x=x, pet_y=y)
+                    floor = self.pet_floor(x + round(CW * self.k) / 2)[1]
+                    if floor - y < 90 * self.k:          # put down near the floor: it lands on it
+                        self._fling = [float(x), float(y), 0.0, 0.0, time.time()]
+                    else:                                # up on the screen: it stays perched there
+                        self.root.geometry("+%d+%d" % (x, y))
+                        cs.update_config(pet_x=x, pet_y=y)
             else:
                 cs.update_config(pos=[self.root.winfo_x(), self.root.winfo_y()])   # remembered across restarts
             now = time.time()
