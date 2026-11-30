@@ -20,6 +20,23 @@ All notable changes to Clawdy are listed here. Versions follow
   floor could fall where no monitor shows it. Monitors and each one's usable
   area now come from GTK when the tools are missing, and the .deb declares
   what it needs (python3-gi, GTK 3) and recommends the X utilities.
+- **Star Wars and Harry Potter collections.** Twelve new HD costumes, each with
+  its own trick and desktop walk. Star Wars: Jedi (tunic, swings a blue
+  lightsaber), Sith (black helmet and mask with the chest box, a red saber, a
+  cape), Trooper (white armour, fires "pew" and misses, marches stiffly), Droid
+  (blue and white dome, rocks and beeps, rolls along the floor), Hunter (T-visor
+  helmet, a hop on the jetpack, flies off on it) and Wookiee (fur and
+  bandolier, roars). Harry Potter: Wizard (messy hair, round glasses, scar,
+  scarf, sparks from the wand), Bookworm (bushy hair, levitates a feather),
+  Ginger (orange hair, freckles, the R jumper, panics at a spider), Headmaster
+  (starry hat, long beard, a phoenix of sparks), Potions (curtains of black
+  hair, buttoned coat and cape, stirs the cauldron) and Dark lord (pale, red
+  eyes, a green spell in black smoke). The young wizards leave on a broom,
+  the others float off in their own aura. Each collection has its own section
+  and icon in the creator.
+- **Lightsaber duels.** With a Jedi or Sith costume, when several sessions work
+  at once two of the little crew Clawdys fence over the big one's head, one
+  blue blade and one red, sparks flying when they clash.
 - **Each hero goes out its own way.** On desktop walks Iron flies off on blue
   repulsors, Thunder is pulled through the air in a trail of sparks, Doom
   levitates in a green aura, Hulk crosses the bottom of the screen in huge

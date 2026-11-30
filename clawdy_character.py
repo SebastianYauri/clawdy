@@ -8,11 +8,15 @@ import random
 import clawdy_system as cs
 
 SLOTS = ("head", "face", "body")
-PARTS = {"head": ["witch", "santa", "elf", "antlers", "tophat", "caphelmet", "thorhelm", "doomhood", "frank",
+PARTS = {"head": ["witch", "santa", "elf", "antlers", "tophat", "caphelmet", "thorhelm", "doomhood",
+                  "sithhelm", "droiddome", "hunterhelm", "wookieetuft", "wizardhair", "bushyhair", "gingerhair",
+                  "wizardhat", "curtainhair", "frank",
                   "slick", "cowboy", "chef", "pirate", "astronaut", "ninja"],
-         "face": ["stitches", "fangs", "rednose", "carrot", "scowl", "glasses", "eyepatch", "blush"],
+         "face": ["stitches", "fangs", "rednose", "carrot", "scowl", "roundglasses", "freckles", "beard", "slitface", "glasses", "eyepatch", "blush"],
          "body": ["cape", "bolts", "sheet", "pumpkin", "scarf", "snowcoat", "gingerbread", "tree", "sweater",
-                  "ironsuit", "capsuit", "thorcape", "hulkbody", "spidersuit", "doomcape", "bandana"]}
+                  "ironsuit", "capsuit", "thorcape", "hulkbody", "spidersuit", "doomcape",
+                  "jedirobe", "sithsuit", "trooper", "droid", "hunter", "wookiee",
+                  "wizardrobe", "bookworm", "jumper", "headrobe", "potionscoat", "darkrobe", "bandana"]}
 # body colors: (key, rgb 0-1). The first one is Clawdy's own.
 COLORS = [("orange", (0.851, 0.467, 0.341)), ("coral", (0.93, 0.42, 0.42)), ("gold", (0.93, 0.70, 0.25)),
           ("green", (0.33, 0.72, 0.50)), ("teal", (0.25, 0.65, 0.68)), ("sky", (0.40, 0.65, 0.92)),
@@ -28,14 +32,28 @@ PRESETS = {"none": {}, "witch": {"head": "witch"}, "pumpkin": {"body": "pumpkin"
            "thunder": {"head": "thorhelm", "body": "thorcape"},
            "hulk": {"color": "green", "face": "scowl", "body": "hulkbody"},
            "spidey": {"body": "spidersuit"}, "doom": {"head": "doomhood", "body": "doomcape"},
+           "jedi": {"body": "jedirobe"}, "sith": {"head": "sithhelm", "body": "sithsuit"},
+           "trooper": {"body": "trooper"}, "droid": {"head": "droiddome", "body": "droid"},
+           "hunter": {"head": "hunterhelm", "body": "hunter"}, "wookiee": {"head": "wookieetuft", "body": "wookiee"},
+           "wizard": {"head": "wizardhair", "face": "roundglasses", "body": "wizardrobe"},
+           "bookworm": {"head": "bushyhair", "body": "bookworm"},
+           "ginger": {"head": "gingerhair", "face": "freckles", "body": "jumper"},
+           "headmaster": {"head": "wizardhat", "face": "beard", "body": "headrobe"},
+           "potions": {"head": "curtainhair", "body": "potionscoat"},
+           "darklord": {"color": "cream", "face": "slitface", "body": "darkrobe"},
            "cowboy": {"head": "cowboy", "body": "bandana"}, "chef": {"head": "chef"},
            "pirate": {"head": "pirate", "face": "eyepatch"}, "astronaut": {"head": "astronaut"},
            "ninja": {"head": "ninja"}}
 PRESET_ORDER = ["none", "witch", "pumpkin", "ghost", "vampire", "frank", "santa", "elf", "reindeer",
                 "snowman", "gingerbread", "tree", "iron", "captain", "thunder", "hulk", "spidey", "doom",
+                "jedi", "sith", "trooper", "droid", "hunter", "wookiee",
+                "wizard", "bookworm", "ginger", "headmaster", "potions", "darklord",
                 "cowboy", "chef", "pirate", "astronaut", "ninja"]
 BEHAVES = ("ghost", "pumpkin", "witch", "vampire", "frank", "santa", "reindeer", "snowman",
-           "gingerbread", "tree", "elf", "iron", "captain", "thunder", "hulk", "spidey", "doom")
+           "gingerbread", "tree", "elf", "iron", "captain", "thunder", "hulk", "spidey", "doom",
+           "jedi", "sith", "trooper", "droid", "hunter", "wookiee",
+           "wizard", "bookworm", "ginger", "headmaster", "potions", "darklord")
+SABERS = {"jedi": "#5ad0ff", "sith": "#ff3b3b"}        # these fight each other in the crew
 HEROES = ("iron", "captain", "thunder", "hulk", "spidey", "doom")
 XMAS = ("santa", "reindeer", "elf", "snowman", "gingerbread", "tree")   # the Christmas wardrobe, by day
 

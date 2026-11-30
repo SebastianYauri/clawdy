@@ -227,10 +227,12 @@ def _monitor_mac(x, y, sw, sh):
 
 # ---------------------------------------------------------------- the sprite
 
-FLIERS = ("vampire", "ghost", "witch", "pumpkin", "iron", "thunder", "doom")   # these leave by air instead of the rope
+FLIERS = ("vampire", "ghost", "witch", "pumpkin", "iron", "thunder", "doom", "hunter",
+          "wizard", "bookworm", "ginger", "headmaster", "potions", "darklord")
+BROOMS = ("witch", "wizard", "bookworm", "ginger")     # these ride a broom   # these leave by air instead of the rope
 WEBBED = ("spidey",)                                # swings from the top of the screen on a web
 SLEIGH = ("santa", "reindeer")                      # these take the sleigh
-FLOORED = ("frank", "snowman", "tree", "gingerbread", "hulk", "captain")   # these go along the bottom of the screen, each its way
+FLOORED = ("frank", "snowman", "tree", "gingerbread", "hulk", "captain", "droid", "trooper")   # these go along the bottom of the screen, each its way
 SLEIGH_FRAMES = 12
 SLEIGH_SEAT = (51, 14)                              # where Clawdy sits in a sleigh frame (grid units)
 SLEIGH_PX = 0.5                                     # a sleigh image pixel is half a grid unit (fine detail)
@@ -721,7 +723,9 @@ class Walk:
     def fly_step(self, name, q, frame):
         """Out to the left by air, a loop there, and back into the porthole."""
         x0, y0, D, k, c = self.x0, self.y0, self.D, self.w.k, self.costume
-        lift = {"witch": 110, "vampire": 80, "ghost": 60, "pumpkin": 0, "iron": 130, "thunder": 120, "doom": 70}[c] * k
+        lift = {"witch": 110, "vampire": 80, "ghost": 60, "pumpkin": 0, "iron": 130, "thunder": 120, "doom": 70,
+                "hunter": 120, "wizard": 120, "bookworm": 100, "ginger": 90, "headmaster": 60, "potions": 50,
+                "darklord": 80}[c] * k
         cx, cy = x0 - D, y0 - lift
         if name == "out":
             e = ease(q)
@@ -738,6 +742,14 @@ class Walk:
             boo = name == "loop" and 0.42 < q < 0.62
             self.alpha(1.0 if boo else 0.78 + 0.12 * math.sin(self.t * 4))
             self.draw("boo" if boo else "ghost", x, y + math.sin(self.t * 3) * 5 * k, int(self.t * 4))
+        elif c in BROOMS and c != "witch":       # the young wizards: a broom, a scarf in the wind
+            lean = math.cos(q * 2 * math.pi) * 0.7 if name == "loop" else (-1 if name == "out" else 1) * 0.6
+            swoop = math.sin(self.t * 4) * 5 * k
+            self.trail = [(tx, ty, col, born) for tx, ty, col, born in self.trail if self.t - born < 0.4]
+            if int(self.t * 20) % 2 == 0:
+                self.trail.append((random.randint(11, 15), random.randint(OY + 5, OY + 9),
+                                   random.choice(("#ffd75a", "#ffffff", "#e0b53c")), self.t))
+            self.draw("broom", x, y + swoop, lean=lean, extra=[(tx, ty, 1, 1, col) for tx, ty, col, _ in self.trail])
         elif c == "witch":
             lean = math.cos(q * 2 * math.pi) if name == "loop" else (-1 if name == "out" else 1) * 0.8
             swoop = math.sin(self.t * 4) * 6 * k
@@ -746,7 +758,7 @@ class Walk:
                 self.trail.append((random.randint(10, 15), random.randint(OY + 4, OY + 9),
                                    random.choice(("#c77dff", "#ffd75a", "#8cd9ff")), self.t))
             self.draw("broom", x, y + swoop, lean=lean, extra=[(tx, ty, 1, 1, col) for tx, ty, col, _ in self.trail])
-        elif c in ("iron", "thunder", "doom"):
+        elif c in ("iron", "thunder", "doom", "hunter", "headmaster", "potions", "darklord"):
             self.trail = [(tx, ty, col, born) for tx, ty, col, born in self.trail if self.t - born < 0.45]
             if c == "iron":                      # repulsors: blue jets under the feet, leans into the flight
                 cols, ty0, ty1 = ("#8ee8ff", "#ffffff", "#5ad0ff"), OY + 9, OY + 13
@@ -754,11 +766,23 @@ class Walk:
             elif c == "thunder":                 # pulled by the hammer: sparks and a red cape behind
                 cols, ty0, ty1 = ("#ffe873", "#ffffff", "#c8232c"), OY + 2, OY + 9
                 lean = (-1 if name == "out" else 1) * 0.3
+            elif c == "hunter":                  # the jetpack: orange flames under the feet
+                cols, ty0, ty1 = ("#ffb347", "#ffe08a", "#ff6a2a"), OY + 9, OY + 13
+                lean = (-1 if name == "out" else 1) * 0.2
+            elif c == "headmaster":              # floats in a ring of golden sparks
+                cols, ty0, ty1 = ("#ffd75a", "#ffffff", "#ff8a3c"), OY + 1, OY + 12
+                lean = 0.0
+            elif c == "potions":                 # glides in black smoke
+                cols, ty0, ty1 = ("#2a2a32", "#4a4a56", "#16161c"), OY + 4, OY + 13
+                lean = 0.0
+            elif c == "darklord":                # drifts in black smoke and green sparks
+                cols, ty0, ty1 = ("#1a1a20", "#4fe36a", "#2a2a32"), OY + 3, OY + 13
+                lean = 0.0
             else:                                # Doom levitates in a green aura
                 cols, ty0, ty1 = ("#4fe36a", "#b8ffc4", "#2f8a4a"), OY + 1, OY + 12
                 lean = 0.0
             if int(self.t * 30) % 2 == 0:
-                if c == "iron":
+                if c in ("iron", "hunter"):
                     for fx_ in (OX + 4, OX + 9):
                         self.trail.append((fx_ + random.randint(0, 1), random.randint(ty0, ty1), random.choice(cols), self.t))
                 else:
@@ -806,6 +830,12 @@ class Walk:
     def gait(self, x, stand, frame, d):
         """Along the floor, each costume its own way."""
         c, k = self.costume, self.w.k
+        if c == "droid":                         # rolls along, rocking, no steps
+            self.draw("stand", x, stand - abs(math.sin(self.t * 10)) * 1 * k, lean=math.sin(self.t * 9) * 0.4)
+            return
+        if c == "trooper":                       # a stiff march
+            self.draw("stomp", x, stand, int(self.t * 10))
+            return
         if c == "hulk":                          # huge leaps that shake the ground
             q = (self.t * 1.3) % 1
             air = math.sin(q * math.pi)

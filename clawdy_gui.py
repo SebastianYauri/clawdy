@@ -213,7 +213,10 @@ COSTUME_ACTS = ["walk", "special", "jump", "look", "trick", "special", "spin", "
 TRICKS = {"witch": "fly", "vampire": "bat", "ghost": "float", "pumpkin": "roll", "santa": "present",
           "frank": "zombie", "reindeer": "prance", "elf": "wrap", "snowman": "melt",
           "gingerbread": "catchme", "tree": "lightshow", "iron": "repulsor", "captain": "shield",
-          "thunder": "lightning", "hulk": "smash", "spidey": "websling", "doom": "doomblast"}
+          "thunder": "lightning", "hulk": "smash", "spidey": "websling", "doom": "doomblast",
+          "jedi": "saber", "sith": "saber", "trooper": "blaster", "droid": "beep", "hunter": "jetpack",
+          "wookiee": "roarwook", "wizard": "spell", "bookworm": "levitate", "ginger": "spider",
+          "headmaster": "phoenix", "potions": "brew", "darklord": "darkspell"}
 # Claude Code work props, in costume
 THEMED = {("witch", "bubble"): "crystal", ("witch", "laptop"): "spellbook", ("witch", "book"): "spellbook",
           ("witch", "hammer"): "cauldron", ("santa", "laptop"): "gift"}
@@ -2755,6 +2758,107 @@ class Widget:
                     self.spawn("heart", cx + self.pos + SW / 2, by - SH, 15, -30, 1.4)
                     self.emit = 0.7
 
+        # --- the sagas' tricks ---
+        elif act == "saber":                     # Jedi / Sith: ignite, a flourish, a guard
+            props.append("saber")
+            self.saber_ang = (-0.3 + 1.3 * math.sin(t * 5)) if p < 0.7 else -0.6
+            arm_r = -8
+            eye = "open"
+            dy = -abs(math.sin(t * 5)) * 2
+            if p < 0.05 and self.emit <= 0:
+                self.spawn("txt", cx + self.pos + SW / 2 + 8, by - SH - 10, 0, -18, 0.8, txt="vrmm")
+                self.emit = 0.5
+        elif act == "blaster":                   # Trooper: pew pew, never hits anything
+            q = (p * 3) % 1
+            arm_r = -4
+            props.append("blaster")
+            eye = "open"
+            if q < 0.06 and self.emit <= 0:
+                self.spawn("laser", cx + self.pos + SW / 2 + 14, by - SH / 2 - 2, 220, random.uniform(-80, -20), 0.5)
+                self.spawn("txt", cx + self.pos + SW / 2 + 6, by - SH - 6, 0, -16, 0.7, txt="pew")
+                self.emit = 0.2
+        elif act == "beep":                      # Droid: rocks side to side and beeps
+            rot = math.sin(t * 9) * 0.12
+            self.pos = math.sin(t * 2.2) * 8
+            step = None
+            if self.emit <= 0:
+                self.spawn("txt", cx + self.pos, by - SH - 18, random.uniform(-8, 8), -18, 0.8,
+                           txt=random.choice(("bip", "bop", "biiip", "wrr")))
+                self.emit = 0.45
+        elif act == "jetpack":                   # Hunter: a short hop on the jetpack
+            lift = math.sin(min(1.0, p * 1.4) * math.pi)
+            dy = -lift * 26
+            tuck = True
+            arm_l = arm_r = 2
+            if self.emit <= 0 and lift > 0.1:
+                for d in (-1, 1):
+                    self.spawn("spark", cx + self.pos + d * 8, by + dy + 2, random.uniform(-15, 15), random.uniform(60, 110), 0.3)
+                self.spawn("puff", cx + self.pos, by + dy + 6, 0, 40, 0.5)
+                self.emit = 0.05
+        elif act == "roarwook":                  # Wookiee: a big roar
+            q = (p * 2) % 1
+            sx, sy = 1.08, 1.04
+            arm_l = arm_r = -9
+            eye = "closed" if q < 0.5 else "open"
+            if q < 0.06 and self.emit <= 0:
+                self.spawn("roar", cx + self.pos, by - SH - 16, 0, -14, 1.1)
+                self.emit = 0.5
+        elif act == "spell":                     # Wizard: a wand flick and a burst of sparks
+            props.append("wand")
+            arm_r = -9 + math.sin(t * 14) * 2
+            eye = "open"
+            if self.emit <= 0:
+                self.spawn("star", cx + self.pos + SW / 2 + 16, by - SH - 4, random.uniform(-40, 60), random.uniform(-60, 0), 0.7,
+                           col=random.choice(((1.0, 0.82, 0.25), (1.0, 1.0, 1.0), (0.65, 0.35, 0.2))))
+                self.emit = 0.06
+        elif act == "levitate":                  # Bookworm: a feather rises and floats
+            props.append("wand")
+            arm_r = -8
+            eye = "happy"
+            if self.emit <= 0:
+                self.spawn("feather", cx + self.pos + 16, by - SH - 20 - math.sin(t * 2) * 6, 0, -6, 0.35)
+                self.emit = 0.3
+        elif act == "spider":                    # Ginger: a spider drops in front of him, he panics
+            q = p
+            if q < 0.35:
+                eye = "open"
+                if self.emit <= 0:
+                    self.spawn("spiderp", cx + self.pos + 18, by - SH - 30 + q * 120, 0, 0, 0.12)
+                    self.emit = 0.08
+            else:
+                eye = "scared"
+                arm_l = arm_r = -9
+                self.pos += math.sin(t * 40) * 1.2
+                if q < 0.4 and self.emit <= 0:
+                    self.spawn("txt", cx + self.pos, by - SH - 10, 0, -18, 0.9, txt="AAH!")
+                    self.emit = 0.5
+        elif act == "phoenix":                   # Headmaster: a phoenix of sparks circles him
+            props.append("wand")
+            arm_r = -9
+            eye = "happy"
+            if self.emit <= 0:
+                a = t * 4
+                self.spawn("star", cx + self.pos + math.cos(a) * 34, by - SH / 2 + math.sin(a) * 18, 0, -10, 0.6,
+                           col=random.choice(((1.0, 0.45, 0.2), (1.0, 0.82, 0.25))))
+                self.emit = 0.04
+        elif act == "brew":                      # Potions: stirs the cauldron
+            props.append("cauldron")
+            arm_r = -4 + math.sin(t * 6) * 3
+            eye = "closed" if (t % 2) < 1 else "open"
+            if self.emit <= 0:
+                self.spawn("bubble", cx + self.pos + SW / 2 + 16 + random.uniform(-6, 6), by - 20, 0, -30, 0.9)
+                self.emit = 0.2
+        elif act == "darkspell":                 # Dark lord: a bolt of green and black smoke
+            props.append("wand")
+            arm_r = -6
+            eye = "open"
+            if self.emit <= 0:
+                self.spawn("star", cx + self.pos + SW / 2 + 18, by - SH / 2 - 4, random.uniform(120, 200), random.uniform(-20, 20), 0.5,
+                           col=random.choice(((0.31, 0.95, 0.42), (0.75, 1.0, 0.8))))
+                if random.random() < 0.3:
+                    self.spawn("puff", cx + self.pos, by - SH / 2, random.uniform(-20, 20), -20, 0.8)
+                self.emit = 0.04
+
         # --- the heroes' tricks ---
         elif act == "repulsor":                  # Iron: lifts off on the repulsors and hovers about
             lift = min(1.0, p / 0.18)
@@ -3346,6 +3450,8 @@ class Widget:
         slots = [-44, 44, -64, 64] if self.pet else [-44, 44]
         MS = 0.38
         shown = list(self.crew.items())
+        duel = self.costume() in character.SABERS and len([e for _, e in shown if e.get("gone") is None]) >= 2
+        hands = []
         for i, (sid, e) in enumerate(shown[:len(slots)]):
             age = now - e["born"]
             s = MS * (0.5 + 0.5 * ease(clamp(age / 0.3)) + 0.18 * math.sin(clamp(age / 0.45) * math.pi))   # pops in
@@ -3360,9 +3466,14 @@ class Widget:
             arm = -6 + math.sin(t * 12 + ph) * 3 if state == "typing" else (-3 if state == "reading" else 0.0)
             step = int(t * 6 + ph) % 2 if state in ("building", "sweeping") else None
             xf = Xform(x, feet - hop - SH / 2 * s, s, s, math.sin(t * 3 + ph) * 0.06)
+            if duel and i < 2:                     # a lightsaber duel: arms up, facing each other
+                arm = -7
             self.draw_costume(xf, None, "back", t, 0.6, "happy", 0)
-            self.draw_sprite(xf, arm, arm, "happy", 0, 0, step, False)
+            self.draw_sprite(xf, arm, arm, "open" if duel and i < 2 else "happy", 0, 0, step, False)
             self.draw_costume(xf, None, "front", t, 0.6, "happy", 0)
+            if duel and i < 2:
+                d = 1 if slots[i] < 0 else -1      # towards the other one
+                hands.append((x + d * SW / 2 * s, feet - hop - SH * s * 0.62, d, s))
             top = feet - hop - (27 - min(self.hat_top(), -27) + 27) * s
             if state == "thinking" and int(t * 2 + ph) % 2:
                 self.text(x, top - 5, "…", hx(TXT), 6, bold=True, anchor="center")
@@ -3378,9 +3489,36 @@ class Widget:
                 for j in range(10):
                     self.spawn("conf", x, feet - SH * MS / 2, random.uniform(-60, 60), random.uniform(-90, -30), 0.9,
                                col=random.choice(CONFETTI), spin=random.uniform(0, 6))
+        if len(hands) == 2:
+            self.draw_duel(hands, t)
         extra = len(shown) - len(slots)
         if extra > 0:
             self.text(cx + slots[-1], by - SH * MS - 16, "+%d" % extra, hx(ORANGE), 6, bold=True, anchor="center")
+
+    def draw_duel(self, hands, t):
+        """Two crew members fence with lightsabers over the big Clawdy's head: they swing in turn,
+        the blades clash with sparks, one blue and one red."""
+        own = character.SABERS[self.costume()]
+        other = "#ff3b3b" if own != "#ff3b3b" else "#5ad0ff"
+        beat = (t * 1.6) % 1                        # strike, clash, back
+        swing = math.sin(beat * 2 * math.pi)
+        tips = []
+        for j, (hx_, hy_, d, s) in enumerate(hands):
+            ang = math.radians(62 + (24 if j == 0 else -24) * swing)     # from the horizontal, upwards
+            L = 46 * s / 0.38 * 0.5
+            tx, ty = hx_ + d * math.cos(ang) * L, hy_ - math.sin(ang) * L
+            col = own if j == 0 else other
+            self.line((hx_, hy_, hx_ + d * math.cos(ang) * 5, hy_ - math.sin(ang) * 5), hx((0.55, 0.57, 0.62)), self.lw(3))
+            bx_, by_ = hx_ + d * math.cos(ang) * 5, hy_ - math.sin(ang) * 5
+            glow = tuple(int(col[i:i + 2], 16) / 255 for i in (1, 3, 5))
+            self.line((bx_, by_, tx, ty), hx(glow, 0.45), self.lw(5))
+            self.line((bx_, by_, tx, ty), hx(tuple(min(1, c + 0.5) for c in glow)), self.lw(2))
+            tips.append((tx, ty))
+        if abs(swing) > 0.92 and self.emit <= 0:   # the blades meet
+            mx, my = (tips[0][0] + tips[1][0]) / 2, (tips[0][1] + tips[1][1]) / 2
+            for _ in range(6):
+                self.spawn("spark", mx, my, random.uniform(-60, 60), random.uniform(-60, 20), 0.35)
+            self.emit = 0.12
 
     def draw_intro(self, cx, by, it, dt, t):
         """Clawdy walks in with a ball, throws it on the floor and the rings fill up.
@@ -3692,6 +3830,26 @@ class Widget:
                     r_ = 4 if i % 2 == 0 else 1.7
                     pts.append((sx_ + math.cos(a) * r_, sy_ + math.sin(a) * r_))
                 self.poly(pts, hx((1, 1, 1)))
+            elif pr == "saber":                             # a lightsaber in the right hand
+                col = character.SABERS.get(costume, "#5ad0ff")
+                glow = tuple(int(col[i:i + 2], 16) / 255 for i in (1, 3, 5))
+                hx0, hy0 = bx + SW / 2 - 2, bt + 24 + arm_r
+                a = getattr(self, "saber_ang", -0.3)
+                ex, ey = hx0 + math.sin(a) * 40, hy0 - math.cos(a) * 40
+                mx, my = hx0 + math.sin(a) * 7, hy0 - math.cos(a) * 7
+                self.line((hx0, hy0, mx, my), hx((0.55, 0.57, 0.62)), self.lw(4))
+                self.line((mx, my, ex, ey), hx(glow, 0.45), self.lw(7))
+                self.line((mx, my, ex, ey), hx(tuple(min(1, c + 0.55) for c in glow)), self.lw(3))
+            elif pr == "blaster":                           # a white blaster
+                ox, oy = bx + SW / 2 + 2, bt + 22 + arm_r
+                self.rect(ox, oy - 4, 16, 5, hx((0.12, 0.12, 0.14)))
+                self.rect(ox + 2, oy - 5, 9, 3, hx((0.92, 0.93, 0.95)))
+                self.rect(ox + 3, oy + 1, 3, 5, hx((0.12, 0.12, 0.14)))
+            elif pr == "wand":                              # a wand with a glowing tip
+                hx0, hy0 = bx + SW / 2 - 2, bt + 22 + arm_r
+                ex, ey = hx0 + 14, hy0 - 12
+                self.line((hx0, hy0, ex, ey), hx((0.42, 0.26, 0.14)), self.lw(2.5))
+                self.oval(ex, ey, 2.5, 2.5, hx((1.0, 0.95, 0.7)))
             elif pr == "mjolnir":                           # in the right hand, angle self.hammer
                 hx0, hy0 = bx + SW / 2 - 4, bt + 22 + arm_r
                 th = self.hammer
@@ -3839,6 +3997,19 @@ class Widget:
                 eye = hx((1.0, 0.85, 0.3), min(1.0, a * 3))
                 self.rect(x - 2, y - 1.5, 1.5, 1.5, eye)
                 self.rect(x + 0.5, y - 1.5, 1.5, 1.5, eye)
+            elif k == "laser":                              # a red blaster bolt
+                self.line((x, y, x - q["vx"] * 0.06, y - q["vy"] * 0.06), hx((1.0, 0.25, 0.25), a), self.lw(3))
+            elif k == "feather":                            # a floating feather
+                fx_ = x + math.sin(t * 3) * 6
+                ff = Xform(fx_, y, 1, 1, math.sin(t * 3) * 0.5)
+                self.poly([ff.pt(0, -9), ff.pt(3, -3), ff.pt(2, 6), ff.pt(-2, 6), ff.pt(-3, -3)], hx((0.97, 0.95, 0.9), a))
+                self.line((fx_, y - 8, fx_, y + 9), hx((0.7, 0.66, 0.6), a), self.lw(1))
+            elif k == "spiderp":                            # a spider on its thread
+                self.line((x, y - 60, x, y), hx((0.85, 0.85, 0.9), a), self.lw(1))
+                self.oval(x, y, 4, 3.5, hx((0.12, 0.1, 0.1), a))
+                for d in (-1, 1):
+                    for j in range(3):
+                        self.line((x + d * 2, y - 1 + j * 1.5, x + d * 8, y - 3 + j * 3), hx((0.12, 0.1, 0.1), a), self.lw(1))
             elif k == "bubble":
                 self.oval(x, y, 3, 3, hx((0.45, 0.90, 0.40), a))
             elif k == "glow":                               # a warm halo (Rudolph's nose, a reactor)
@@ -3896,7 +4067,8 @@ class Widget:
                                     "boo": (tr("say.boo"), (0.97, 0.97, 1.0), 16),
                                     "jo": (tr("say.ho"), (1.0, 1.0, 1.0), 13),
                                     "doom": ("DOOM!", (0.40, 0.95, 0.50), 15),
-                                    "roar": ("RAAH!", (0.55, 0.95, 0.60), 15),
+                                    "roar": ("RAAWR!" if self.costume() == "wookiee" else "RAAH!",
+                                             (0.95, 0.75, 0.45) if self.costume() == "wookiee" else (0.55, 0.95, 0.60), 15),
                                     "thwip": ("thwip", (0.95, 0.95, 1.0), 11)}[k]
                 tx = x + math.sin(t * 4 + y) * 3
                 if k in ("boo", "jo", "doom", "roar"):   # dark outline: readable on anything

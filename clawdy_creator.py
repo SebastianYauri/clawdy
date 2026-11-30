@@ -17,7 +17,9 @@ PREVIEW_H = 118
 GROUPS = [("classic", ["none", "cowboy", "chef", "pirate", "astronaut", "ninja"]),
           ("halloween", ["witch", "pumpkin", "ghost", "vampire", "frank"]),
           ("xmas", ["santa", "elf", "reindeer", "snowman", "gingerbread", "tree"]),
-          ("avengers", ["iron", "captain", "thunder", "hulk", "spidey", "doom"])]
+          ("avengers", ["iron", "captain", "thunder", "hulk", "spidey", "doom"]),
+          ("starwars", ["jedi", "sith", "trooper", "droid", "hunter", "wookiee"]),
+          ("potter", ["wizard", "bookworm", "ginger", "headmaster", "potions", "darklord"])]
 
 
 class Creator:
@@ -253,6 +255,15 @@ class Creator:
             px(1, 8, (0.18, 0.62, 0.31), 10, 2)
             px(5, 10, (0.45, 0.28, 0.12), 2, 2)
             px(4, 5, (1.0, 0.29, 0.29)); px(7, 7, (0.35, 0.80, 1.0)); px(3, 9, (1.0, 0.85, 0.35))
+        elif key == "starwars":                               # a lightsaber
+            px(2, 9, (0.55, 0.57, 0.62), 3, 2)
+            px(1, 9, (0.25, 0.26, 0.30), 1, 2)
+            for i in range(7):
+                px(5 + i, 8 - i, (0.55, 0.85, 1.0), 1, 1)
+                px(5 + i, 9 - i, (0.85, 0.96, 1.0), 1, 1)
+        elif key == "potter":                                 # a lightning bolt
+            for gx, gy, w_ in ((6, 0, 3), (5, 2, 3), (4, 4, 3), (4, 5, 6), (6, 6, 3), (5, 8, 3), (4, 10, 2)):
+                px(gx, gy, (1.0, 0.82, 0.25), w_, 2 if gy < 10 else 2)
         elif key == "avengers":                               # an A in a ring
             px(2, 0, (0.75, 0.78, 0.84), 8, 1); px(2, 11, (0.75, 0.78, 0.84), 8, 1)
             px(0, 2, (0.75, 0.78, 0.84), 1, 8); px(11, 2, (0.75, 0.78, 0.84), 1, 8)
