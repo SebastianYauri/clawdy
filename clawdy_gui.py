@@ -666,6 +666,7 @@ class Widget:
         self._mon_cache = None                      # (when, rect) of the monitor Clawdy was last on
         self._screens = None                        # the monitor layout, to notice a screen plugged or unplugged
         self._pet_frame = None                      # the last frame handed to the GTK pet window
+        self._fling = None                          # pet thrown: [x, y, vx, vy, last time]
         self._rec = None                            # drawing commands being recorded for it (see rect())
         self._crashes = set()                       # frame exceptions already written to clawdy.log
         self._palettes = {}                         # body colour -> sprite palette
@@ -859,6 +860,18 @@ class Widget:
         self.root.after(5000, self.watch_screens)
 
     def pet_floor(self, x=None):
+        """Cached for a couple of seconds per monitor: it's asked every frame while walking or flying."""
+        k = self.k
+        px = self.root.winfo_rootx() + 20 if x is None else x
+        c = getattr(self, "_floor_cache", None)
+        now = time.time()
+        if c and now - c[0] < 2.0 and c[1][0] <= px < c[1][2] and c[3] == k:
+            return c[1], c[2]
+        mon, y = self._pet_floor(x)
+        self._floor_cache = (now, mon, y, k)
+        return mon, y
+
+    def _pet_floor(self, x=None):
         """(monitor rect, y of the window) so a pet stands on the bottom edge, above the taskbar/Dock."""
         from clawdy_walk import _monitor_windows, _monitor_linux, _monitor_mac
         k = self.k
@@ -890,7 +903,10 @@ class Widget:
             x = cfg.get("pet_x")
             if x is None or not (mon[0] <= x <= mon[2] - cw):
                 x = mon[0] + round(120 * k) if "l" in cfg.get("corner", "tr") else mon[2] - cw - round(120 * k)
-            return int(x), y
+            py = cfg.get("pet_y")
+            if py is not None and mon[1] <= py <= y:   # left up on the screen: it stays perched there
+                y = py
+            return int(x), int(y)
         from clawdy_walk import monitors, nearest_monitor
         mons = monitors(sw, sh)
         pos = cfg.get("pos")
@@ -1043,8 +1059,51 @@ class Widget:
             self.log("pet shape", e)
             self.pet_shaper = None
 
+    def fling_step(self):
+        """A thrown pet: gravity, bounces off the monitor's edges and the floor, losing energy
+        on each hit, rolling to a stop on the floor."""
+        x, y, vx, vy, last = self._fling
+        now = time.time()
+        dt = min(0.05, now - last)
+        k = self.k
+        cw, h = round(CW * k), round(H * k)
+        mon, floor = self.pet_floor(x + cw / 2)
+        top = mon[1]
+        vy += 2600 * k * dt                               # gravity
+        x, y = x + vx * dt, y + vy * dt
+        hit = False
+        if x < mon[0]:
+            x, vx, hit = mon[0], -vx * 0.62, True
+        elif x > mon[2] - cw:
+            x, vx, hit = mon[2] - cw, -vx * 0.62, True
+        if y < top:
+            y, vy, hit = top, -vy * 0.5, True
+        if y >= floor:
+            y = floor
+            if abs(vy) > 160 * k:
+                vy, hit = -vy * 0.55, True
+                vx *= 0.8
+            else:
+                vy = 0.0
+                vx *= 0.86                                 # rolling friction
+        if hit:
+            self.force, self.act_t = "jump", 0.0           # a squash on every bounce
+            for i in range(5):
+                a = random.uniform(0, 2 * math.pi)
+                self.spawn("dust", SCENE_W / 2, 108, math.cos(a) * 50, math.sin(a) * 30, 0.4)
+            self.dizzy_until = now + 1.6
+        self.root.geometry("+%d+%d" % (round(x), round(y)))
+        if y >= floor and vy == 0.0 and abs(vx) < 25 * k:   # at rest
+            self._fling = None
+            self.force = None
+            cs.update_config(pet_x=round(x), pet_y=None)
+            return
+        self._fling = [x, y, vx, vy, now]
+
     def pet_roam(self, dt):
         """Pets wander along the bottom edge while they walk; the desktop walks are theirs already."""
+        if self._fling or abs(self.root.winfo_y() - self.pet_floor()[1]) > 3:
+            return                                # perched up on the screen, or flying: no walking
         if not self.v_walks.get() or self.v_lock.get() or self.cur_act not in ("walk", "run", "zombie") \
                 or self._drag or self.col_in or self.panel_in or self.popup_menu or self.e > 0:
             return
@@ -1452,9 +1511,13 @@ class Widget:
         if self.held:
             self.held = False
             self._dropped = time.time()
-            if self.pet:                         # pets live on the floor: keep the x, drop back down
-                cs.update_config(pet_x=self.root.winfo_x())
-                self.root.geometry("+%d+%d" % (self.root.winfo_x(), self.pet_floor()[1]))
+            if self.pet:                         # put down: it stays there; thrown: it flies and bounces
+                vx, vy = self._vel
+                if math.hypot(vx, vy) > 700:
+                    self._fling = [float(self.root.winfo_x()), float(self.root.winfo_y()),
+                                   max(-3200.0, min(3200.0, vx)), max(-3200.0, min(3200.0, vy)), time.time()]
+                else:
+                    cs.update_config(pet_x=self.root.winfo_x(), pet_y=self.root.winfo_y())
             else:
                 cs.update_config(pos=[self.root.winfo_x(), self.root.winfo_y()])   # remembered across restarts
             now = time.time()
@@ -1640,6 +1703,7 @@ class Widget:
         p = getattr(self, "_press", None)
         if p and not self.held and abs(ev.x_root - p[0]) + abs(ev.y_root - p[1]) >= 6:
             self.held = True                 # picked up
+            self._fling = None
         if self.held:
             self.note_until, self.note_text, self.note_color = now + 0.4, tr("drag.held"), ORANGE
         last = self._last_drag
@@ -2143,6 +2207,8 @@ class Widget:
             return
         now_pc = time.perf_counter()
         wdt, self._walk_clock = min(now_pc - self._walk_clock, 0.1), now_pc
+        if self.pet and self._placed and self._fling and not self.held:
+            self.fling_step()
         if self.pet and self._placed:
             if self.petwin:
                 self.petwin.poll()

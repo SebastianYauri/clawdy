@@ -158,9 +158,10 @@ def _monitor_mac(x, y, sw, sh):
 
 # ---------------------------------------------------------------- the sprite
 
-FLIERS = ("vampire", "ghost", "witch", "pumpkin")   # these leave by air instead of the rope
+FLIERS = ("vampire", "ghost", "witch", "pumpkin", "iron", "thunder", "doom")   # these leave by air instead of the rope
+WEBBED = ("spidey",)                                # swings from the top of the screen on a web
 SLEIGH = ("santa", "reindeer")                      # these take the sleigh
-FLOORED = ("frank", "snowman", "tree", "gingerbread")   # these go along the bottom of the screen, each its way
+FLOORED = ("frank", "snowman", "tree", "gingerbread", "hulk", "captain")   # these go along the bottom of the screen, each its way
 SLEIGH_FRAMES = 12
 SLEIGH_SEAT = (51, 14)                              # where Clawdy sits in a sleigh frame (grid units)
 SLEIGH_PX = 0.5                                     # a sleigh image pixel is half a grid unit (fine detail)
@@ -478,7 +479,8 @@ class Walk:
         elif WIN:
             self.mon, self.floor = _monitor_windows(self.pcx, self.pcy)
             self.mode = "floor"
-        elif self.costume in FLOORED or os.environ.get("CLAWDY_WALK") == "floor" or random.random() < 0.7:
+        elif self.costume not in WEBBED and (self.costume in FLOORED or os.environ.get("CLAWDY_WALK") == "floor"
+                                             or random.random() < 0.7):
             self.mon = (_monitor_mac if MAC else _monitor_linux)(self.pcx, self.pcy, sw, sh)[0]
             self.floor = self.mon[3] - (70 * k if MAC else 4 * k)     # above the Dock on macOS
             self.mode = "floor"
@@ -487,7 +489,7 @@ class Walk:
             self.mode = "ceiling"
         room = self.pcx - self.mon[0] - self.pw
         self.D = max(0.0, min(180 * k, room))
-        self.v = {"gingerbread": 170, "snowman": 45, "tree": 60}.get(self.costume, 70) * k
+        self.v = {"gingerbread": 170, "snowman": 45, "tree": 60, "hulk": 150, "captain": 120}.get(self.costume, 70) * k
 
         x0 = self.pcx - self.pw / 2
         if self.mode == "sleigh":
@@ -522,7 +524,7 @@ class Walk:
             self.rope.wm_attributes("-topmost", True)
         except tk.TclError:
             pass
-        self.rope.config(bg=ROPE)
+        self.rope.config(bg="#f2f2f6" if self.costume in WEBBED else ROPE)   # Spidey: a web, not a rope
         self.rope.withdraw()
         self.rope_shown = False
         self.rope_w = max(2, p // 2 + 1)
@@ -650,7 +652,7 @@ class Walk:
     def fly_step(self, name, q, frame):
         """Out to the left by air, a loop there, and back into the porthole."""
         x0, y0, D, k, c = self.x0, self.y0, self.D, self.w.k, self.costume
-        lift = {"witch": 110, "vampire": 80, "ghost": 60, "pumpkin": 0}[c] * k
+        lift = {"witch": 110, "vampire": 80, "ghost": 60, "pumpkin": 0, "iron": 130, "thunder": 120, "doom": 70}[c] * k
         cx, cy = x0 - D, y0 - lift
         if name == "out":
             e = ease(q)
@@ -675,6 +677,26 @@ class Walk:
                 self.trail.append((random.randint(10, 15), random.randint(OY + 4, OY + 9),
                                    random.choice(("#c77dff", "#ffd75a", "#8cd9ff")), self.t))
             self.draw("broom", x, y + swoop, lean=lean, extra=[(tx, ty, 1, 1, col) for tx, ty, col, _ in self.trail])
+        elif c in ("iron", "thunder", "doom"):
+            self.trail = [(tx, ty, col, born) for tx, ty, col, born in self.trail if self.t - born < 0.45]
+            if c == "iron":                      # repulsors: blue jets under the feet, leans into the flight
+                cols, ty0, ty1 = ("#8ee8ff", "#ffffff", "#5ad0ff"), OY + 9, OY + 13
+                lean = (math.cos(q * 2 * math.pi) if name == "loop" else (-1 if name == "out" else 1)) * 0.25
+            elif c == "thunder":                 # pulled by the hammer: sparks and a red cape behind
+                cols, ty0, ty1 = ("#ffe873", "#ffffff", "#c8232c"), OY + 2, OY + 9
+                lean = (-1 if name == "out" else 1) * 0.3
+            else:                                # Doom levitates in a green aura
+                cols, ty0, ty1 = ("#4fe36a", "#b8ffc4", "#2f8a4a"), OY + 1, OY + 12
+                lean = 0.0
+            if int(self.t * 30) % 2 == 0:
+                if c == "iron":
+                    for fx_ in (OX + 4, OX + 9):
+                        self.trail.append((fx_ + random.randint(0, 1), random.randint(ty0, ty1), random.choice(cols), self.t))
+                else:
+                    self.trail.append((random.choice((random.randint(0, OX + 1), random.randint(OX + 13, GW - 1))),
+                                       random.randint(ty0, ty1), random.choice(cols), self.t))
+            bob = math.sin(self.t * (6 if c == "iron" else 3)) * (3 if c == "iron" else 6) * k
+            self.draw("hop", x, y + bob, 1, lean=lean, extra=[(tx, ty, 1, 1, col) for tx, ty, col, _ in self.trail])
         else:                                    # pumpkin: bounces along
             hop = abs(math.sin(self.t * 4.2))
             self.draw("hop" if hop > 0.25 else ("stand" if hop > 0.1 else "hop"), x, y - hop * 46 * k,
@@ -715,6 +737,14 @@ class Walk:
     def gait(self, x, stand, frame, d):
         """Along the floor, each costume its own way."""
         c, k = self.costume, self.w.k
+        if c == "hulk":                          # huge leaps that shake the ground
+            q = (self.t * 1.3) % 1
+            air = math.sin(q * math.pi)
+            self.draw("hop", x, stand - air * 70 * k, 0 if q < 0.1 else (1 if q < 0.9 else 2))
+            return
+        if c == "captain":                       # a determined jog, leaning forward
+            self.draw("walk", x, stand - abs(math.sin(self.t * 14)) * 3 * k, int(self.t * 12), lean=d * 0.5)
+            return
         if c == "tree":                          # hops as one piece
             q = (self.t * 2.4) % 1
             air = math.sin(q * math.pi)

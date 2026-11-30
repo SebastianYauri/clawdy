@@ -5,6 +5,15 @@ All notable changes to Clawdy are listed here. Versions follow
 
 ## 1.4.8
 
+- **Each hero goes out its own way.** On desktop walks Iron flies off on blue
+  repulsors, Thunder is pulled through the air in a trail of sparks, Doom
+  levitates in a green aura, Hulk crosses the bottom of the screen in huge
+  leaps, Captain jogs along it leaning forward, and Spidey hangs and swings
+  from the top of the screen on a white web instead of a rope.
+- **Throw your pet.** In pet mode, put Clawdy down anywhere and it stays there
+  (it remembers the spot); fling it and it flies with gravity, bounces off the
+  edges of the screen and the floor, losing a little energy each time with a
+  puff of dust, gets dizzy and rolls to a stop.
 - **HD parts and skins.** A part or skin can be a 64×64 PNG: same layout as the
   32×32 ones at twice the detail (thin lines, curves, bevels), drawn with
   half-size pixels and still moving with the limbs. 32×32 parts keep working
