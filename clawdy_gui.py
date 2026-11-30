@@ -1059,6 +1059,14 @@ class Widget:
             self.log("pet shape", e)
             self.pet_shaper = None
 
+    def pet_clamp(self, x, y):
+        """Keep a pet on its monitor: not below the floor, not past the sides or the top."""
+        cw = round(CW * self.k)
+        mon, floor = self.pet_floor(x + cw / 2)
+        x = max(mon[0], min(mon[2] - cw, x))
+        y = max(mon[1], min(floor, y))
+        return int(x), int(y)
+
     def fling_step(self):
         """A thrown pet: gravity, bounces off the monitor's edges and the floor, losing energy
         on each hit, rolling to a stop on the floor."""
@@ -1543,7 +1551,9 @@ class Widget:
                     self._fling = [float(self.root.winfo_x()), float(self.root.winfo_y()),
                                    max(-3200.0, min(3200.0, vx)), max(-3200.0, min(3200.0, vy)), time.time()]
                 else:
-                    cs.update_config(pet_x=self.root.winfo_x(), pet_y=self.root.winfo_y())
+                    x, y = self.pet_clamp(self.root.winfo_x(), self.root.winfo_y())
+                    self.root.geometry("+%d+%d" % (x, y))
+                    cs.update_config(pet_x=x, pet_y=y)
             else:
                 cs.update_config(pos=[self.root.winfo_x(), self.root.winfo_y()])   # remembered across restarts
             now = time.time()
@@ -1724,7 +1734,10 @@ class Widget:
     def drag(self, ev):
         if not self._drag:
             return
-        self.root.geometry("+%d+%d" % (ev.x_root - self._dx, ev.y_root - self._dy))
+        nx, ny = ev.x_root - self._dx, ev.y_root - self._dy
+        if self.pet:                              # a pet can't be pushed through the floor or off the sides
+            nx, ny = self.pet_clamp(nx, ny)
+        self.root.geometry("+%d+%d" % (nx, ny))
         now = time.time()
         p = getattr(self, "_press", None)
         if p and not self.held and abs(ev.x_root - p[0]) + abs(ev.y_root - p[1]) >= 6:
