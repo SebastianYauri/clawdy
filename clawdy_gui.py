@@ -1114,6 +1114,7 @@ class Widget:
             self._fling = None
             self.force = None
             cs.update_config(pet_x=round(x), pet_y=None)
+            self._home_cache = None
             return
         self._fling = [x, y, vx, vy, now]
 
@@ -1121,20 +1122,43 @@ class Widget:
         """Pets wander along the bottom edge while they walk; the desktop walks are theirs already."""
         if self._fling or abs(self.root.winfo_y() - self.pet_floor()[1]) > 3:
             return                                # perched up on the screen, or flying: no walking
-        if not self.v_walks.get() or self.v_lock.get() or self.cur_act not in ("walk", "run", "zombie") \
-                or self._drag or self.col_in or self.panel_in or self.popup_menu or self.e > 0:
+        if self._drag or self.col_in or self.panel_in or self.popup_menu or self.e > 0:
             return
         k = self.k
         cw = round(CW * k)
         if self._pet_mon is None or int(time.time()) % 30 == 0:
             self._pet_mon = self.pet_floor()[0]
         mon = self._pet_mon
-        x = self.root.winfo_x() + self.dir * (28 if self.cur_act == "walk" else 60) * k * dt
-        if x < mon[0] + 8 * k:
-            x, self.dir = mon[0] + 8 * k, 1
-        elif x > mon[2] - cw - 8 * k:
-            x, self.dir = mon[2] - cw - 8 * k, -1
+        home = self.pet_home()
+        x0 = self.root.winfo_x()
+        walking = (self.v_walks.get() and not self.v_lock.get()
+                   and self.cur_act in ("walk", "run", "zombie"))
+        if walking:                               # a short stroll around its spot, never across the screen
+            reach = 70 * k
+            lo, hi = max(mon[0], home - reach), min(mon[2] - cw, home + reach)
+            x = x0 + self.dir * (28 if self.cur_act == "walk" else 60) * k * dt
+            if x < lo:
+                x, self.dir = lo, 1
+            elif x > hi:
+                x, self.dir = hi, -1
+        elif abs(x0 - home) > 2:                  # done walking: back to where you left it
+            step = 40 * k * dt
+            x = x0 + max(-step, min(step, home - x0))
+            self.dir = 1 if home > x0 else -1
+        else:
+            return
         self.root.geometry("+%d+%d" % (round(x), self.root.winfo_y()))
+
+    def pet_home(self):
+        """The x where the pet was left (dragged, dropped or sent to a corner), read now and then."""
+        now = time.time()
+        c = getattr(self, "_home_cache", None)
+        if c is None or now - c[0] > 2.0:
+            x = cs.load_config().get("pet_x")
+            if x is None:
+                x = self.root.winfo_x()
+            self._home_cache = c = (now, int(x))
+        return c[1]
 
     def set_corner(self, corner):
         """Move to a corner of the monitor Clawdy is on now (not of the whole desktop), and stay
@@ -1150,6 +1174,7 @@ class Widget:
             x = mon[0] + round(24 * k) if "l" in corner else mon[2] - cw - round(24 * k)
             y = top if "t" in corner else floor
             cs.update_config(corner=corner, pos=None, pet_x=x, pet_y=y if "t" in corner else None)
+            self._home_cache = None
         else:
             mon = self.monitor_at(cx, cy)                  # (x0, top below the bar, x1, y1)
             x = mon[0] + round(30 * k) if "l" in corner else mon[2] - cw - round(30 * k)
@@ -1567,6 +1592,7 @@ class Widget:
                     else:                                # up on the screen: it stays perched there
                         self.root.geometry("+%d+%d" % (x, y))
                         cs.update_config(pet_x=x, pet_y=y)
+                        self._home_cache = None
             else:
                 cs.update_config(pos=[self.root.winfo_x(), self.root.winfo_y()])   # remembered across restarts
             now = time.time()

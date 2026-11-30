@@ -3,6 +3,13 @@
 All notable changes to Clawdy are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.4.10
+
+- **The pet stays where you put it.** It used to stroll along the whole bottom
+  edge and end up on the other side of the screen. Now it only wanders a short
+  way around the spot where you left it (or where it landed after a throw, or
+  the corner you picked) and walks back to that spot when it stops.
+
 ## 1.4.9
 
 - **Fix: the pet stands flush on the bottom edge.** Its window is placed from
