@@ -61,8 +61,8 @@ Version: $VER
 Section: utils
 Priority: optional
 Architecture: all
-Depends: python3 (>= 3.8), python3-tk
-Recommends: python3-pystray, gir1.2-ayatanaappindicator3-0.1, gir1.2-gtk-3.0, python3-gi-cairo
+Depends: python3 (>= 3.8), python3-tk, python3-gi, gir1.2-gtk-3.0
+Recommends: python3-pystray, gir1.2-ayatanaappindicator3-0.1, python3-gi-cairo, x11-xserver-utils, x11-utils
 Installed-Size: $SIZE
 Maintainer: SebastianYauri <77989694+SebastianYauri@users.noreply.github.com>
 Homepage: https://github.com/SebastianYauri/clawdy

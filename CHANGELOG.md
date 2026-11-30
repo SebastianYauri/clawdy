@@ -5,6 +5,12 @@ All notable changes to Clawdy are listed here. Versions follow
 
 ## 1.4.8
 
+- **Fix: the pet vanished on some two-monitor Linux setups.** Monitors were
+  only found with `xrandr` (and the top bar with `xprop`); where those tools
+  aren't installed, Clawdy took the whole desktop as one screen and the pet's
+  floor could fall where no monitor shows it. Monitors and each one's usable
+  area now come from GTK when the tools are missing, and the .deb declares
+  what it needs (python3-gi, GTK 3) and recommends the X utilities.
 - **Each hero goes out its own way.** On desktop walks Iron flies off on blue
   repulsors, Thunder is pulled through the air in a trail of sparks, Doom
   levitates in a green aura, Hulk crosses the bottom of the screen in huge

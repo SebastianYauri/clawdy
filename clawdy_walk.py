@@ -60,15 +60,57 @@ def _monitor_windows(x, y):
     return (m.left, m.top, m.right, m.bottom), floor
 
 
+def _gdk_display():
+    os.environ.setdefault("GDK_BACKEND", "x11")      # the same coordinates as Tk's windows
+    import gi
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk
+    Gdk.init([])
+    return Gdk, Gdk.Display.get_default()
+
+
+def _monitors_gdk():
+    """[(rect, is_primary)] from GDK: no xrandr needed (it isn't installed everywhere)."""
+    Gdk, disp = _gdk_display()
+    out = []
+    for i in range(disp.get_n_monitors()):
+        m = disp.get_monitor(i)
+        g = m.get_geometry()
+        out.append(((g.x, g.y, g.x + g.width, g.y + g.height), bool(m.is_primary())))
+    return out
+
+
+def workarea_top(rect):
+    """The top of the usable area of a monitor (below a top bar), or None."""
+    try:
+        Gdk, disp = _gdk_display()
+        for i in range(disp.get_n_monitors()):
+            m = disp.get_monitor(i)
+            g = m.get_geometry()
+            if (g.x, g.y, g.x + g.width, g.y + g.height) == tuple(rect):
+                return m.get_workarea().y
+    except Exception:
+        pass
+    return None
+
+
 def _monitors_linux():
-    """[(rect, is_primary)] from xrandr (XWayland answers too)."""
+    """[(rect, is_primary)] from xrandr (XWayland answers too), else from GDK."""
+    try:
+        out = subprocess.run(["xrandr", "--listmonitors"], capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        out = ""
     mons = []
-    out = subprocess.run(["xrandr", "--listmonitors"], capture_output=True, text=True, timeout=3).stdout
     for line in out.splitlines():
         m = re.search(r"(\*?)\S*\s+(\d+)/\d+x(\d+)/\d+\+(\d+)\+(\d+)", line)
         if m:
             w, h, mx, my = map(int, m.groups()[1:])
             mons.append(((mx, my, mx + w, my + h), "*" in line.split()[1]))
+    if not mons:
+        try:
+            mons = _monitors_gdk()
+        except Exception:
+            mons = []
     return mons
 
 
@@ -134,7 +176,9 @@ def _monitor_linux(x, y, sw, sh):
         if primary and 0 < vals[1] - primary[1] < 120:
             panel = vals[1] - primary[1]          # GNOME's top bar on the primary monitor
     except Exception:
-        pass
+        top = workarea_top(rect)                  # no xprop: ask GDK for this monitor's work area
+        if top is not None and 0 < top - rect[1] < 120:
+            return rect, top
     return rect, rect[1] + (panel if is_primary else 0)
 
 
