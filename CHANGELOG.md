@@ -9,6 +9,12 @@ All notable changes to Clawdy are listed here. Versions follow
   edge and end up on the other side of the screen. Now it only wanders a short
   way around the spot where you left it (or where it landed after a throw, or
   the corner you picked) and walks back to that spot when it stops.
+- **A real lightsaber duel.** The crew's duel is now choreographed: they run in,
+  trade four blows high and low with parries, lock blades and push, one
+  backflips away, the other leaps in with an overhead strike, they pirouette
+  past each other, then step back and salute. Every clash flashes where the
+  blades actually cross (a bright core, a star and a ring) with a spray of
+  sparks and a little shake, and fast swings leave a thin arc of light.
 - **System monitors show Clawdy's own memory.** On Linux, Clawdy started from a
   terminal (the installer, or relaunched after an update) shared that
   terminal's group, so tools like GNOME Resources showed everything in it
