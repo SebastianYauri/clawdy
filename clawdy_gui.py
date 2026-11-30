@@ -671,6 +671,7 @@ class Widget:
         self._screens = None                        # the monitor layout, to notice a screen plugged or unplugged
         self._pet_frame = None                      # the last frame handed to the GTK pet window
         self._fling = None                          # pet thrown: [x, y, vx, vy, last time]
+        self._duel_last = {}                        # duelists' last x, to step their feet
         self._rec = None                            # drawing commands being recorded for it (see rect())
         self._crashes = set()                       # frame exceptions already written to clawdy.log
         self._palettes = {}                         # body colour -> sprite palette
@@ -3538,85 +3539,139 @@ class Widget:
         if extra > 0:
             self.text(cx + slots[-1], by - SH * MS - 16, "+%d" % extra, hx(ORANGE), 6, bold=True, anchor="center")
 
-    DUEL_T = 6.4                                  # one round of the choreography, in seconds
+    # the duel: (name, seconds). Sides swap twice (the bladelock circle and the leap), so each
+    # round ends with both back where they started.
+    DUEL = [("approach", 0.7), ("flurry", 1.6), ("circle", 1.0), ("push", 0.9), ("throw", 1.3),
+            ("leap", 1.0), ("sweep", 0.8), ("pirouette", 0.9), ("power", 1.0), ("salute", 1.0)]
+    DUEL_T = sum(d for _, d in DUEL)
 
-    def duel_pose(self, i, u):
-        """Where duelist i (0 left, 1 right) is at time u of the round: (dx, lift, rot, spin,
-        blade angle, eye). dx is from the centre, positive towards the right; the blade angle
-        is from vertical, positive towards the opponent. Choreography: approach, a four-blow
-        exchange, a bladelock, a backflip, a leaping overhead strike, crossed pirouettes, a
-        retreat and a salute."""
-        d = 1 if i == 0 else -1                          # towards the opponent
-        sgn = -d                                         # dx sign of this one's side
+    def duel_poses(self, u):
+        """Both duelists at time u of the round: [dict(x, lift, rot, spin, ang, eye, sy, hand,
+        thrown)] for left-starting (0) and right-starting (1). x is from the centre; ang is the
+        blade from vertical, positive towards the one each faces; hand False = the saber is away
+        (thrown); thrown = (x, y offset, spin angle) of a flying saber."""
         ease_ = lambda q: q * q * (3 - 2 * q)
-        dx, lift, rot, spin, ang, eye = 44.0, 0.0, 0.0, 1.0, 0.25, "open"
-        if u < 0.7:                                      # run in
-            q = ease_(u / 0.7)
-            dx = 44 - 26 * q
-            lift = abs(math.sin(u * 14)) * 2
-            ang = 0.25 + 0.5 * q
-        elif u < 2.3:                                    # the exchange: four blows, high, low, high, low
-            k = (u - 0.7) / 0.4
-            beat, q = int(k), k % 1
-            attacker = (beat % 2 == 0) == (i == 0)
-            high = beat % 2 == 0
-            if attacker:
-                lunge = math.sin(min(1.0, q / 0.55) * math.pi)
-                dx = 18 - 6 * lunge
-                ang = (-0.4 + 2.0 * min(1.0, q / 0.5)) if high else (2.3 - 1.0 * min(1.0, q / 0.5))
+        name, q, t0 = None, 0.0, 0.0
+        for n, d in self.DUEL:
+            if u < t0 + d:
+                name, q = n, (u - t0) / d
+                break
+            t0 += d
+        else:
+            name, q = "salute", 1.0
+        P = [dict(x=-44.0, lift=0.0, rot=0.0, spin=1.0, ang=0.3, eye="open", sy=1.0, hand=True, thrown=None),
+             dict(x=44.0, lift=0.0, rot=0.0, spin=1.0, ang=0.3, eye="open", sy=1.0, hand=True, thrown=None)]
+        L, R = P
+        if name == "approach":                       # run in
+            e = ease_(q)
+            L["x"], R["x"] = -44 + 26 * e, 44 - 26 * e
+            L["lift"] = R["lift"] = abs(math.sin(q * 9)) * 2
+            L["ang"] = R["ang"] = 0.3 + 0.5 * e
+        elif name == "flurry":                       # six quick blows, alternating, high and low
+            k = q * 6
+            beat, b = int(k), k % 1
+            for j, me in enumerate(P):
+                attacking = (beat % 2 == 0) == (j == 0)
+                high = beat % 3 != 1
+                side = -1 if j == 0 else 1
+                if attacking:
+                    lunge = math.sin(min(1.0, b / 0.5) * math.pi)
+                    me["x"] = side * (18 - 6 * lunge)
+                    me["ang"] = (-0.5 + 2.1 * min(1.0, b / 0.45)) if high else (2.4 - 1.0 * min(1.0, b / 0.45))
+                else:
+                    me["x"] = side * (18 + 2 * math.sin(b * math.pi))
+                    me["ang"] = 0.75 if high else 1.95
+                    me["sy"] = 0.96 if not high else 1.0
+        elif name == "circle":                       # locked blades, circling round: they swap sides
+            th = math.pi * ease_(q)
+            r = 14
+            L["x"], R["x"] = -r * math.cos(th), r * math.cos(th)
+            L["lift"] = R["lift"] = math.sin(th) * 4
+            L["ang"] = R["ang"] = 0.95
+            L["eye"] = R["eye"] = "scared"
+        elif name == "push":                         # (sides swapped) the right one, now left, pushes
+            L["x"] = 14 + 26 * ease_(min(1.0, q * 1.5))  # the pushed one slides away, to the right
+            L["sy"], L["ang"], L["eye"] = 0.94, 1.6, "scared"
+            R["x"] = -14
+            R["ang"] = -0.4                              # the saber held back, the other hand pushes
+            R["push"] = q < 0.45
+        elif name == "throw":                        # the far one throws its saber; the other ducks
+            L["x"], R["x"] = 40, -14
+            L["hand"] = False
+            out_ = math.sin(q * math.pi)
+            sx_ = 40 - 54 * out_ - 6 * out_ * out_
+            L["thrown"] = (sx_, -6 - math.sin(q * 2 * math.pi) * 6, q * 30)
+            L["ang"] = 0.6
+            R["sy"] = 0.62 if 0.25 < q < 0.75 else 1.0   # ducks under it
+            R["ang"] = 1.9
+            R["eye"] = "scared" if 0.25 < q < 0.75 else "open"
+        elif name == "leap":                         # the near one leaps right over: sides swap back
+            R["x"] = -14 + 46 * ease_(q)
+            R["lift"] = math.sin(q * math.pi) * 34
+            R["rot"] = q * 2 * math.pi
+            R["ang"] = 0.2
+            L["x"] = 40 - 58 * ease_(q)
+            L["ang"] = 0.5 + q * 0.6
+        elif name == "sweep":                        # a low sweep; the other jumps over the blade
+            L["x"], R["x"] = -18, 30 - 12 * ease_(min(1.0, q * 2))
+            L["ang"], L["sy"] = 2.5 - 1.6 * q, 0.85
+            R["lift"] = math.sin(min(1.0, q * 1.3) * math.pi) * 18
+            R["ang"] = 0.4
+        elif name == "pirouette":                    # both spin, blades swinging round
+            for j, me in enumerate(P):
+                side = -1 if j == 0 else 1
+                me["x"] = side * (18 + math.sin(q * math.pi) * 4)
+                me["spin"] = math.cos(q * 4 * math.pi + j)
+                me["ang"] = 1.2 + math.sin(q * 4 * math.pi) * 1.1
+                me["lift"] = abs(math.sin(q * 2 * math.pi)) * 6
+        elif name == "power":                        # run in, one huge clash, knocked back
+            if q < 0.45:
+                e = ease_(q / 0.45)
+                L["x"], R["x"] = -30 + 18 * e, 30 - 18 * e
+                L["ang"] = R["ang"] = -0.6 + 1.6 * e
             else:
-                dx = 18 + 2 * math.sin(q * math.pi)
-                ang = 0.75 if high else 1.95             # the guard: up, or down across
-            eye = "open"
-        elif u < 3.1:                                    # bladelock: pressed together, pushing
-            q = (u - 2.3) / 0.8
-            push = math.sin(q * math.pi * 3) * 2.5
-            dx = 13 + push * (1 if i == 0 else -1)
-            ang = 0.95
-            eye = "scared"
-        elif u < 4.0:                                    # break: the left one backflips away
-            q = (u - 3.1) / 0.9
-            if i == 0:
-                dx = 13 + 24 * ease_(q)
-                lift = math.sin(q * math.pi) * 26
-                rot = -d * q * 2 * math.pi
-                ang = 0.3
-            else:
-                dx = 13 + 6 * ease_(q)
-                ang = 0.6 + 4 * q                        # a twirl of the blade
-        elif u < 4.9:                                    # the right one leaps in with an overhead strike
-            q = (u - 4.0) / 0.9
-            if i == 1:
-                dx = 31 - 14 * ease_(q)
-                lift = math.sin(q * math.pi) * 22
-                ang = -0.6 + 2.0 * ease_(q)
-            else:
-                dx = 37 - 20 * ease_(min(1.0, q * 1.6))
-                ang = 0.0 if q > 0.5 else 0.3            # the overhead block
-        elif u < 5.7:                                    # crossed pirouettes, blades swinging round
-            q = (u - 4.9) / 0.8
-            dx = 17 + math.sin(q * math.pi) * 4
-            spin = math.cos(q * 4 * math.pi)
-            ang = 1.2 + math.sin(q * 4 * math.pi) * 1.1
-            lift = abs(math.sin(q * 2 * math.pi)) * 6
-        else:                                            # back to their places, a salute
-            q = (u - 5.7) / (self.DUEL_T - 5.7)
-            dx = 17 + 27 * ease_(q)
-            ang = 0.0 if q > 0.5 else 0.6
-            eye = "happy" if q > 0.5 else "open"
-        return sgn * dx, lift, rot, spin, ang, eye
+                e = ease_((q - 0.45) / 0.55)
+                L["x"], R["x"] = -12 - 22 * e, 12 + 22 * e
+                L["lift"] = R["lift"] = math.sin(e * math.pi) * 8
+                L["rot"], R["rot"] = -0.4 * math.sin(e * math.pi), 0.4 * math.sin(e * math.pi)
+                L["ang"] = R["ang"] = 0.3
+                L["eye"] = R["eye"] = "scared"
+                if q < 0.5:
+                    L["big"] = True
+        else:                                        # back to their places, a salute
+            e = ease_(q)
+            L["x"], R["x"] = -34 - 10 * e, 34 + 10 * e
+            L["ang"] = R["ang"] = 0.0 if q > 0.4 else 0.4
+            L["eye"] = R["eye"] = "happy" if q > 0.4 else "open"
+        return P
 
     def draw_duelist(self, i, cx, feet, s, t):
         u = t % self.DUEL_T
-        dx, lift, rot, spin, ang, eye = self.duel_pose(i, u)
-        d = 1 if i == 0 else -1
-        x = cx + dx
-        xf = Xform(x, feet - lift - SH / 2 * s, s * spin, s, rot)
+        P = self.duel_poses(u)
+        me, other = P[i], P[1 - i]
+        d = 1 if other["x"] >= me["x"] else -1        # faces the other one
+        x = cx + me["x"]
+        sy = me["sy"]
+        xf = Xform(x, feet - me["lift"] - SH / 2 * s * sy, s * me["spin"] * d, s * sy, me["rot"] * d)
+        eye = me["eye"]
+        moving = abs(me["x"] - self._duel_last.get(i, me["x"])) > 0.3 and me["lift"] < 2
+        self._duel_last[i] = me["x"]
         self.draw_costume(xf, None, "back", t, 0.6, eye, 0)
-        self.draw_sprite(xf, -2, -7, eye, d * 1.5, 0, int(t * 8) % 2 if abs(dx) > 20 and u < 0.7 else None, lift > 4)
+        self.draw_sprite(xf, -2, -7 if me["hand"] else -2, eye, 1.5, 0, int(t * 10) % 2 if moving else None,
+                         me["lift"] > 4)
         self.draw_costume(xf, None, "front", t, 0.6, eye, 0)
-        hx_, hy_ = xf.pt(d * (SW / 2 + 1), -SH * 0.12)
-        return (hx_, hy_, d * (1 if spin >= 0 else -1), s, ang + (rot * d if rot else 0.0))
+        hx_, hy_ = xf.pt(SW / 2 + 1, -SH * 0.12)
+        if me.get("push"):                           # a push of the Force: ripples from the open hand
+            if self.emit <= 0:
+                self.spawn("ripple", hx_ + d * 4, hy_, d * 70, 0, 0.45)
+                self.emit = 0.08
+        thrown = None
+        if me["thrown"]:
+            tx_, ty_, a_ = me["thrown"]
+            thrown = (cx + tx_, feet - SH * s * 0.6 + ty_, a_)
+        if me.get("big"):
+            self._duel_big = True
+        return (hx_, hy_, d * (1 if me["spin"] >= 0 else -1), s, me["ang"] + me["rot"], me["hand"], thrown)
 
     def draw_duel(self, hands, t):
         """The blades: a glow, a white core and a fading arc behind fast swings; where they
@@ -3627,10 +3682,17 @@ class Widget:
         trails = getattr(self, "_duel_trails", None)
         if trails is None:
             trails = self._duel_trails = [[], []]
-        for j, (hx_, hy_, d, s, ang) in enumerate(hands):
+        for j, (hx_, hy_, d, s, ang, in_hand, thrown) in enumerate(hands):
             L = 30 * s / 0.38 * 0.62
-            tx, ty = hx_ + d * math.sin(ang) * L, hy_ - math.cos(ang) * L
-            bx_, by_ = hx_ + d * math.sin(ang) * 4, hy_ - math.cos(ang) * 4
+            if not in_hand and thrown:               # the saber flies, spinning
+                cxs, cys, spin_ = thrown
+                ca, sa = math.cos(spin_), math.sin(spin_)
+                hx_, hy_ = cxs - sa * L / 2, cys + ca * L / 2
+                tx, ty = cxs + sa * L / 2, cys - ca * L / 2
+                bx_, by_ = hx_, hy_
+            else:
+                tx, ty = hx_ + d * math.sin(ang) * L, hy_ - math.cos(ang) * L
+                bx_, by_ = hx_ + d * math.sin(ang) * 4, hy_ - math.cos(ang) * 4
             col = own if j == 0 else other
             glow = tuple(int(col[k:k + 2], 16) / 255 for k in (1, 3, 5))
             tr_ = trails[j]
@@ -3649,15 +3711,24 @@ class Widget:
             self.line((bx_, by_, tx, ty), hx(tuple(min(1, c + 0.6) for c in glow)), self.lw(2))
             segs.append((bx_, by_, tx, ty))
         p = self._seg_cross(segs[0], segs[1])
-        if p and self.emit <= 0:                             # the blades meet
+        big = getattr(self, "_duel_big", False)
+        self._duel_big = False
+        if p and (self.emit <= 0 or big and not getattr(self, "_big_done", False)):   # the blades meet
             mx, my = p
-            self.spawn("flare", mx, my, 0, 0, 0.32)
-            for _ in range(10):
+            self.spawn("flare", mx, my, 0, 0, 0.55 if big else 0.32)
+            if big:
+                self._big_done = True
+                self.spawn("flare", mx, my, 0, 0, 0.8)
+                self.shake_until = time.time() + 0.35
+            for _ in range(22 if big else 10):
                 a = random.uniform(0, 2 * math.pi)
                 v = random.uniform(40, 120)
                 self.spawn("spark", mx, my, math.cos(a) * v, math.sin(a) * v - 30, 0.4)
-            self.shake_until = time.time() + 0.12
+            if not big:
+                self.shake_until = time.time() + 0.12
             self.emit = 0.16
+        if not big:
+            self._big_done = False
 
     @staticmethod
     def _seg_cross(a, b):
@@ -4150,6 +4221,9 @@ class Widget:
                 eye = hx((1.0, 0.85, 0.3), min(1.0, a * 3))
                 self.rect(x - 2, y - 1.5, 1.5, 1.5, eye)
                 self.rect(x + 0.5, y - 1.5, 1.5, 1.5, eye)
+            elif k == "ripple":                             # a push of the Force
+                r = 4 + (1 - a) * 10
+                self.arc(x - r * 0.6, y - r, x + r * 0.6, y + r, -60, 120, hx((0.75, 0.85, 1.0), a), self.lw(1.5))
             elif k == "flare":                              # a saber clash: a bright flash, a star, a ring
                 f = 1 - a
                 r = 4 + f * 12
