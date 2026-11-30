@@ -2318,8 +2318,11 @@ class Widget:
                     self.root.after(30, self.tick)
                     return
                 self.place()
+            t_draw = time.perf_counter()
             self.update_view()
             self.draw()
+            took = time.perf_counter() - t_draw     # how long a frame takes on this machine
+            self._frame_cost = 0.9 * getattr(self, "_frame_cost", took) + 0.1 * took
         except tk.TclError:
             return
         except Exception as e:                  # a bug in one frame must not freeze the window
@@ -2328,7 +2331,8 @@ class Widget:
                   or self._fling)
         busy = (0.0 < self.e < 1.0 or self.col_in or self.panel_in or self.target != self.e or moving
                 or self.held or time.time() < max(self.dizzy_until, self.land_until))
-        period = 1.0 / (FPS_FAST if busy else FPS)
+        fast = FPS_FAST if getattr(self, "_frame_cost", 0) < 0.6 / FPS_FAST else 30   # a slow machine: a steady 30
+        period = 1.0 / (fast if busy else FPS)
         now = time.perf_counter()
         due = getattr(self, "_due", now) + period
         if due < now:                    # running late: don't try to catch up
@@ -4035,6 +4039,9 @@ class Widget:
         is a few hundred blocks a frame; the round trips were a third of a core)."""
         if not runs:
             return
+        if xf.rot:                                   # turned blocks overlap a little: no seams between them
+            ex, ey = 0.45 / max(0.05, abs(xf.sx)), 0.45 / max(0.05, abs(xf.sy))
+            runs = [(x - ex, y - ey, bw + 2 * ex, bh + 2 * ey, col) for x, y, bw, bh, col in runs]
         if self._rec is not None:
             rec = self._rec
             if xf.rot:

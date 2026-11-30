@@ -26,6 +26,16 @@ All notable changes to Clawdy are listed here. Versions follow
   catches it. Dumbledore has a new robe of stars, a gold-banded hat and half-moon
   spectacles; Snape his black hair, frock coat and cape, a cauldron and "Always.";
   Voldemort a pale, noseless face, tattered robes and the Dark Mark in the sky.
+- **Closer to the films.** Vader's helmet now frames his face with its flared
+  sides, angular lenses, cheekbones and tusks; the Stormtrooper has the dome, ear
+  caps, "tears" and frown; the Mandalorian a rangefinder, beskar shine, pauldrons
+  and a longer cape; Chewbacca a shaggy coat, a pale muzzle, nose and a bandolier
+  with silver boxes; Yoda wrinkles, a heavy brow, longer ears and a robe with a
+  pale tunic and rope belt; Harry and Hermione the Gryffindor crest, and Hermione
+  her big bushy hair and a stack of books.
+- **No more gaps while spinning, smoother on slow machines.** Turned pixels overlap
+  a hair so no empty pixels show between them, and a machine that can't draw 60
+  frames a second gets a steady 30 instead of stutters.
 - **System monitors show Clawdy's own memory.** On Linux, Clawdy started from a
   terminal (the installer, or relaunched after an update) shared that
   terminal's group, so tools like GNOME Resources showed everything in it

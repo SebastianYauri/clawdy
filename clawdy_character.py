@@ -22,7 +22,7 @@ PARTS = {"head": ["witch", "santa", "elf", "antlers", "tophat", "caphelmet", "th
 COLORS = [("orange", (0.851, 0.467, 0.341)), ("coral", (0.93, 0.42, 0.42)), ("gold", (0.93, 0.70, 0.25)),
           ("green", (0.33, 0.72, 0.50)), ("teal", (0.25, 0.65, 0.68)), ("sky", (0.40, 0.65, 0.92)),
           ("lavender", (0.62, 0.52, 0.88)), ("pink", (0.94, 0.56, 0.74)), ("cream", (0.93, 0.88, 0.78)),
-          ("slate", (0.42, 0.45, 0.52)), ("olive", (0.50, 0.68, 0.35)), ("pale", (0.86, 0.86, 0.84))]
+          ("slate", (0.42, 0.45, 0.52)), ("olive", (0.50, 0.68, 0.35)), ("pale", (0.86, 0.86, 0.84)), ("fur", (0.48, 0.32, 0.19))]
 PRESETS = {"none": {}, "witch": {"head": "witch"}, "pumpkin": {"body": "pumpkin"}, "ghost": {"body": "sheet"},
            "vampire": {"head": "slick", "face": "fangs", "body": "cape"},
            "frank": {"head": "frank", "face": "stitches", "body": "bolts"}, "santa": {"head": "santa"},
@@ -35,7 +35,7 @@ PRESETS = {"none": {}, "witch": {"head": "witch"}, "pumpkin": {"body": "pumpkin"
            "spidey": {"body": "spidersuit"}, "doom": {"head": "doomhood", "body": "doomcape"},
            "jedi": {"body": "jedirobe"}, "sith": {"head": "sithhelm", "body": "sithsuit"},
            "trooper": {"body": "trooper"}, "droid": {"head": "droiddome", "body": "droid"},
-           "hunter": {"head": "hunterhelm", "body": "hunter"}, "wookiee": {"head": "wookieetuft", "body": "wookiee"},
+           "hunter": {"head": "hunterhelm", "body": "hunter"}, "wookiee": {"color": "fur", "head": "wookieetuft", "body": "wookiee"},
            "wizard": {"head": "wizardhair", "face": "roundglasses", "body": "wizardrobe"},
            "bookworm": {"head": "bushyhair", "body": "bookworm"},
            "ginger": {"head": "gingerhair", "face": "freckles", "body": "jumper"},
