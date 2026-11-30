@@ -94,6 +94,31 @@ def workarea_top(rect):
     return None
 
 
+def workarea_bottom(rect):
+    """The bottom of the usable area of a monitor (above a bottom panel or Dock), or None."""
+    try:
+        if MAC:
+            from AppKit import NSScreen
+            screens = NSScreen.screens()
+            h0 = screens[0].frame().size.height
+            for sc in screens:
+                f, v = sc.frame(), sc.visibleFrame()
+                left, top = f.origin.x, h0 - (f.origin.y + f.size.height)
+                if (round(left), round(top)) == (round(rect[0]), round(rect[1])):
+                    return h0 - v.origin.y
+            return None
+        Gdk, disp = _gdk_display()
+        for i in range(disp.get_n_monitors()):
+            m = disp.get_monitor(i)
+            g = m.get_geometry()
+            if (g.x, g.y, g.x + g.width, g.y + g.height) == tuple(rect):
+                wa = m.get_workarea()
+                return wa.y + wa.height
+    except Exception:
+        pass
+    return None
+
+
 def _monitors_linux():
     """[(rect, is_primary)] from xrandr (XWayland answers too), else from GDK."""
     try:

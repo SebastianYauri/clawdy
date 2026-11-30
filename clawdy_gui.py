@@ -36,6 +36,7 @@ FPS, FPS_FAST = 24, 60             # frames/s when idle and while the panel move
 # Compact view: a vertical column. Expanding opens a side panel (towards the
 # free side of the screen); the column itself never moves.
 CW, H = 104, 114                    # compact column
+FEET_Y = H - 11                     # where a pet's feet are drawn, down its window (measured)
 PW = 170                            # side panel
 SCENE_W = 300                       # the scene is drawn at this width…
 SCENE_K = 0.62                      # …and scaled down by this
@@ -879,18 +880,21 @@ class Widget:
         sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
         px = self.root.winfo_rootx() + 20 if x is None else x
         py = max(0, min(sh - 1, self.root.winfo_rooty() + 20))
+        from clawdy_walk import workarea_bottom
         try:
             if cs.WIN:
-                mon, floor = _monitor_windows(px, py)
+                mon, floor = _monitor_windows(px, py)          # above the taskbar
             elif cs.MAC:
                 mon = _monitor_mac(px, py, sw, sh)[0]
-                floor = mon[3] - round(70 * k)
+                floor = workarea_bottom(mon) or mon[3] - round(70 * k)   # above the Dock
             else:
                 mon = _monitor_linux(px, py, sw, sh)[0]
-                floor = mon[3] - round(4 * k)
+                floor = workarea_bottom(mon) or mon[3]         # above a bottom panel, if any
         except Exception:
-            mon, floor = (0, 0, sw, sh), sh - round(4 * k)
-        return mon, floor - h + round(6 * k)          # the feet sit a little below the window's edge
+            mon, floor = (0, 0, sw, sh), sh
+        # the pet's feet are drawn FEET_Y units down the window (see draw()), so the window goes
+        # where they land exactly on the floor, at any size and on any monitor
+        return mon, round(floor - FEET_Y * k)
 
     def home_xy(self):
         """Where Clawdy goes: where it was left, else the chosen corner (top right by default)."""
@@ -3919,7 +3923,7 @@ class Widget:
                 self.canvas.delete("all")
             mark = None if gtk else self.canvas.create_line(0, 0, 0, 0)
             top = max((p for _, p, _ in rows), default=0)
-            PET_K = 0.95
+            PET_K = 0.95                    # the feet land at H - 8 = FEET_Y (see _pet_floor)
             globals()["NO_BLEND"] = True          # only while drawing the pet: menus and panels keep blending
             try:
                 self.draw_scene(top, PET_K, CW / 2, H - 8 - 27 * PET_K)

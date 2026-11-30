@@ -5,6 +5,11 @@ All notable changes to Clawdy are listed here. Versions follow
 
 ## 1.4.8
 
+- **Fix: the pet stands flush on the bottom edge.** Its window is placed from
+  where the feet are actually drawn, scaled with the chosen size, against the
+  real usable bottom of each monitor (above a bottom panel or the Dock), so
+  there's no gap under it on any screen or size; it can't be dragged below
+  the floor or off the monitor's sides either.
 - **Fix: the corner buttons.** They move Clawdy to that corner of the monitor
   it is on now (not of the whole desktop) and the spot is kept; in pet mode the
   top corners perch it on the top edge. The chosen corner stays highlighted.
