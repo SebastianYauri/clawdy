@@ -705,6 +705,10 @@ class Walk:
             e = 1 - (1 - q) ** 3
             x = x0 - out + out * e
             y = lane + (y0 - lane) * e + math.sin(q * math.pi) * 8 * k
+        # whatever the path, the whole ride stays on its monitor: on a small screen the ride is wide
+        # next to the room there is, and coming round to land it poked into the screen beside it
+        # (packaging/ci/monitors_test.py, walk_sleigh on 1024 px wide CI screens)
+        x = max(self.mon[0], min(self.mon[2] - self.pw, x))
         bob = math.sin(self.t * 2.4) * 3 * k
         # magic dust streams off the runners and drifts down behind
         self.trail = [(tx, ty + (self.t - born) * 6, col, born) for tx, ty, col, born in self.trail if self.t - born < 0.9]
