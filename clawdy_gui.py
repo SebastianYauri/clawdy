@@ -400,6 +400,40 @@ def fetch_codex(st):
     return "ok"
 
 
+RATE_FILE = os.path.join(os.path.dirname(cs.USAGE_CACHE), "claude-rate.json")
+
+
+def from_statusline(st, keep_error=False):
+    """Claude Code's own numbers, when the usage request can't give them (rate limited, no
+    network, the session not renewed yet). Clawdy's status line (clawdy_hook.py) saves the
+    5-hour and weekly percentages Claude Code shows it, with their resets, every time it draws;
+    they're used when newer than the last answer from the server. Without this, a 429 right
+    after switching the computer on (the usage endpoint limits hard) left the rings empty for
+    5 minutes or more, though Claude Code was showing the numbers all along. Returns True if
+    the numbers changed."""
+    try:
+        c = json.load(open(RATE_FILE))
+        ts, rl = float(c["ts"]), c["rate_limits"]
+    except Exception:
+        return False
+    if ts <= st.updated or ts > time.time() + 60 or not isinstance(rl, dict):
+        return False
+    data = {"source": "statusline"}
+    for key in ("five_hour", "seven_day"):
+        w = rl.get(key)
+        if isinstance(w, dict) and w.get("used_percentage") is not None:
+            reset = w.get("resets_at")
+            data[key] = {"utilization": float(w["used_percentage"]),
+                         "resets_at": datetime.fromtimestamp(float(reset), timezone.utc).isoformat() if reset else None}
+    if len(data) == 1:
+        return False
+    st.data, st.updated = data, ts
+    if not keep_error:
+        st.error = None
+    st.save()
+    return True
+
+
 def fetch(st):
     """One usage request. Returns "ok", "expired", "rate", "auth", "offline", "error" or "skip"."""
     if source() == "codex":
@@ -414,6 +448,7 @@ def fetch(st):
         tok, expires = cs.read_session()
         if expires and expires < time.time() + 20:
             st.error, st.need = tr("error.renew"), "renew"   # don't spend a request on a dead token
+            from_statusline(st, keep_error=True)
             return "expired"
         req = urllib.request.Request(URL, headers={
             "Authorization": "Bearer " + tok,
@@ -432,6 +467,7 @@ def fetch(st):
             st.retry_at = time.time() + max(wait, 300)
             st.error = tr("error.rate_limited")
             st.save()
+            from_statusline(st)
             return "rate"
         if e.code == 401:
             st.error, st.need = tr("error.renew"), "renew"
@@ -443,6 +479,7 @@ def fetch(st):
         return "auth"
     except (urllib.error.URLError, OSError):
         st.error = tr("error.offline")
+        from_statusline(st)
         return "offline"
     except Exception as e:
         st.error = str(e)[:40]
@@ -2005,10 +2042,11 @@ class Widget:
         if not self.ready and self.st.data and not self.st.error and self.st.fresh():
             self.start_intro()
         elif not self.ready and (self.st.data or self.st.need or self._backoff >= 2
-                                 or outcome not in ("offline", "skip")):
+                                 or outcome != "offline"):
             # no fresh numbers yet (Claude Code's session expired overnight, no network right after
             # boot, rate limited…): still come out, with the last numbers or empty rings and the
-            # note, instead of pulsing dots until Claude Code is opened
+            # note, instead of pulsing dots until Claude Code is opened. "skip" too: started again
+            # while still rate limited, with nothing cached, it pulsed "loading" for up to 5 minutes
             self.start_intro()
         if outcome == "offline":                # e.g. right after boot: retry soon, then back off
             self._backoff = min(self._backoff + 1, 6)
@@ -2328,6 +2366,13 @@ class Widget:
                 self._stamp = stamp
                 if self.st.error:
                     self._next_fetch, self.st.retry_at = 0.0, 0.0
+            # while the server can't answer (rate limited, offline, session to renew), take Claude
+            # Code's numbers as its status line saves them, without waiting for the next request
+            if self.st.error and source() == "claude" and not self._fetching \
+                    and from_statusline(self.st, keep_error=self.st.need == "renew"):
+                self._fresh = True
+                if not self.ready:
+                    self.start_intro()
             if now >= self._next_fetch:
                 self.refresh()
         self.root.after(2000, self.sync)

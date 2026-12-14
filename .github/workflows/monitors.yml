@@ -4,6 +4,8 @@ name: Two monitors
 # packaging/ci/monitors_test.py splits each runner's real screen into two simulated monitors
 # and drives the real app (hover, clicks, menus, Settings, the skin creator, corners, dragging
 # and throwing the pet, unplugging a monitor, desktop walks of several costumes).
+# packaging/ci/startup_test.py: switched on, Clawdy comes out with numbers or a note saying why
+# not (no network yet, session to renew, rate limited), never "loading" on and on.
 
 on:
   push:
@@ -53,3 +55,11 @@ jobs:
       - name: "Test: two monitors (Linux)"
         if: runner.os == 'Linux'
         run: xvfb-run -a -s "-screen 0 1600x900x24" python3 packaging/ci/monitors_test.py
+
+      - name: "Test: switching the computer on (Windows, macOS)"
+        if: runner.os != 'Linux' && !cancelled()
+        run: python packaging/ci/startup_test.py
+
+      - name: "Test: switching the computer on (Linux)"
+        if: runner.os == 'Linux' && !cancelled()
+        run: xvfb-run -a python3 packaging/ci/startup_test.py

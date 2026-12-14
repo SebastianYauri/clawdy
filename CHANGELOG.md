@@ -29,6 +29,16 @@ All notable changes to Clawdy are listed here. Versions follow
   - The spider's hop to the ceiling peeked into a screen above.
   - A new automatic test (packaging/ci/monitors_test.py) checks all of this
     on Windows, macOS and Linux on every change.
+- **Switching the computer on: numbers, not "loading"**
+  - When the usage server says "too many requests" (it does, often right
+    after boot), Clawdy shows the numbers Claude Code itself shows in its
+    status line, as soon as it draws them, instead of empty rings for 5
+    minutes or more. Also while offline or until the session is renewed.
+  - Started again while still rate limited, with nothing saved yet, it
+    pulsed "loading" for up to 5 minutes. Now it comes out with the note.
+  - A new automatic test (packaging/ci/startup_test.py) starts the real app
+    the way a boot goes (no network yet, session expired overnight, rate
+    limited…) on Windows, macOS and Linux.
 - **Your share card wears your skin.** *Share my usage* drew the old blocky
   Clawdy in plain orange; it now draws the Clawdy you see on screen, with its
   outline and tones, and whatever costume or skin you have on (HD ones in HD).
