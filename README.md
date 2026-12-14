@@ -145,7 +145,7 @@ Prefer a regular installer? Grab it from the [latest release](https://github.com
 - **English and Spanish**, following your system language.
 
 <p align="center">
-  <img src="docs/media/states.gif" alt="Clawdy acting out what Claude Code is doing" width="760">
+  <img src="docs/media/states.gif" alt="Thinking, idle, done, compacting, needs you, subagents, something failed and running commands" width="760">
 </p>
 
 <p align="center">
