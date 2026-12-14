@@ -69,12 +69,31 @@ def keychain(secret):
     except OSError:
         return None
 g.cs._keychain = keychain
+# how long each start-up step takes (on the macOS runner the window came 35 s late)
+def timed(owner, name):
+    f = getattr(owner, name, None)
+    if not callable(f):
+        return
+    def wrap(*a, **k):
+        t = time.time()
+        try:
+            return f(*a, **k)
+        finally:
+            if time.time() - t > 0.5:
+                print("SLOW %s %.1fs" % (name, time.time() - t), flush=True)
+    setattr(owner, name, wrap)
+import tkinter
+for owner, name in ((g.cs, "single_instance"), (g, "dpi_aware"), (tkinter, "Tk"), (g, "hide_from_dock"),
+                    (g.cs, "load_config"), (g.cs, "resource")):
+    timed(owner, name)
 seen = []
 orig = g.Widget.__init__
 def init(self, *a, **k):
+    global T0
     t_init = time.time()
     orig(self, *a, **k)
     print("STARTED %.1f %.1f" % (t_init - T0, time.time() - T0), flush=True)
+    T0 = t_init                                # the checks count from the moment the window exists
     W, done = self, set()
     def watch():
         t = time.time() - T0
@@ -137,6 +156,9 @@ def run(case):
         r = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=last + 90)
         line = next((l for l in r.stdout.splitlines() if l.startswith("SEEN ")), None)
         started = next((l for l in r.stdout.splitlines() if l.startswith("STARTED ")), "")
+        for l in r.stdout.splitlines():
+            if l.startswith("SLOW "):
+                print("  (slow start-up step: %s)" % l[5:], flush=True)
         if started:
             print("  (window built %ss to %ss after start)" % tuple(started.split()[1:3]), flush=True)
         if not line:
