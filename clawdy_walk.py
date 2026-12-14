@@ -597,7 +597,7 @@ class Walk:
             self.rope.wm_attributes("-topmost", True)
         except tk.TclError:
             pass
-        self.rope.config(bg="#f2f2f6" if self.costume in WEBBED else ROPE)   # Spidey: a web, not a rope
+        self.rope.config(bg="#f2f2f6" if self.costume in WEBBED else ROPE)   # the spider: a web, not a rope
         self.rope.withdraw()
         self.rope_shown = False
         self.rope_w = max(2, p // 2 + 1)

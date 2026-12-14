@@ -255,7 +255,7 @@ class Creator:
             px(1, 8, (0.18, 0.62, 0.31), 10, 2)
             px(5, 10, (0.45, 0.28, 0.12), 2, 2)
             px(4, 5, (1.0, 0.29, 0.29)); px(7, 7, (0.35, 0.80, 1.0)); px(3, 9, (1.0, 0.85, 0.35))
-        elif key == "starwars":                               # a lightsaber
+        elif key == "starwars":                               # a laser sword
             px(2, 9, (0.55, 0.57, 0.62), 3, 2)
             px(1, 9, (0.25, 0.26, 0.30), 1, 2)
             for i in range(7):

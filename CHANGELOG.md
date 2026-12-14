@@ -5,12 +5,17 @@ All notable changes to Clawdy are listed here. Versions follow
 
 ## 1.4.11
 
+- **Generic costume names.** The costumes and collections that nod to films and
+  comics now have generic names (Superheroes, Space saga, Wizard school; Giant,
+  Spider, old master, dark knight, robot, bounty hunter, co-pilot, wizard,
+  bookworm, headmaster, potions master, dark lord…), and the quotes they said
+  are gone. Your saved costume keeps working.
 - **Smoother throws.** The pet's window follows the position Clawdy asks for, not
   the one the window manager confirms a frame or two later (frames repeated, then
   jumped double), and each frame is shown as soon as it's made instead of on a
   separate timer that skipped one every so often.
 - **Every desktop ride ships on Linux.** The .deb now carries all the ride frames
-  (Chewbacca's freighter was missing, so he walked instead of flying).
+  (the co-pilot's freighter was missing, so he walked instead of flying).
 - **A costume part that can't be read is written to clawdy.log** instead of being
   skipped silently.
 
@@ -20,29 +25,29 @@ All notable changes to Clawdy are listed here. Versions follow
   edge and end up on the other side of the screen. Now it only wanders a short
   way around the spot where you left it (or where it landed after a throw, or
   the corner you picked) and walks back to that spot when it stops.
-- **A real lightsaber duel.** The crew's duel is a 12-second choreography: they
+- **A real laser sword duel.** The crew's duel is a 12-second choreography: they
   run in and trade a flurry of six blows high and low with parries, lock blades
   and circle round until they swap sides, one throws the other back with a
-  push of the Force, then hurls its saber spinning like a boomerang while the
+  push of the mind, then hurls its sword spinning like a boomerang while the
   other ducks under it, the other leaps right over its head (sides swap back),
   a low sweep is jumped, they pirouette past each other, run in for one huge
   clash that knocks them both back, and step back to salute. Every clash flashes where the
   blades actually cross (a bright core, a star and a ring) with a spray of
   sparks and a little shake, and fast swings leave a thin arc of light.
-- **Star Wars and Harry Potter by name, each with its own move.** Yoda joins the
-  collection (green saber; lifts stones with the Force, then a flip). Vader breathes
-  and draws his red blade, R2-D2 projects a flickering hologram, the Mandalorian
-  hops on his jetpack and says "This is the way", Chewbacca flies off across the
-  top of the screen in his freighter, and Harry chases the Golden Snitch until he
-  catches it. Dumbledore has a new robe of stars, a gold-banded hat and half-moon
-  spectacles; Snape his black hair, frock coat and cape, a cauldron and "Always.";
-  Voldemort a pale, noseless face, tattered robes and the Dark Mark in the sky.
-- **Closer to the films.** Vader's helmet now frames his face with its flared
-  sides, angular lenses, cheekbones and tusks; the Stormtrooper has the dome, ear
-  caps, "tears" and frown; the Mandalorian a rangefinder, beskar shine, pauldrons
-  and a longer cape; Chewbacca a shaggy coat, a pale muzzle, nose and a bandolier
-  with silver boxes; Yoda wrinkles, a heavy brow, longer ears and a robe with a
-  pale tunic and rope belt; Harry and Hermione the Gryffindor crest, and Hermione
+- **New space and wizard costumes, each with its own move.** An old master joins the
+  collection (green sword; lifts stones with the mind, then a flip). The dark knight breathes
+  and draws his red blade, the robot projects a flickering hologram, the bounty hunter
+  hops on his jetpack ("On my way!"), the co-pilot flies off across the
+  top of the screen in his freighter, and the wizard chases a golden winged ball until he
+  catches it. The headmaster has a new robe of stars, a gold-banded hat and half-moon
+  spectacles; the potions master black hair, a frock coat and cape, and a bubbling cauldron;
+  the dark lord a pale, noseless face, tattered robes and a green skull in the sky.
+- **More detail.** The dark knight's helmet now frames his face with flared
+  sides, angular lenses, cheekbones and tusks; the trooper has a dome, ear
+  caps and a frown; the bounty hunter a rangefinder, a metal shine, pauldrons
+  and a longer cape; the co-pilot a shaggy coat, a pale muzzle, nose and a bandolier
+  with silver boxes; the old master wrinkles, a heavy brow, longer ears and a robe with a
+  pale tunic and rope belt; the young wizards a house crest, and the bookworm
   her big bushy hair and a stack of books.
 - **No more gaps while spinning, smoother on slow machines.** Turned pixels overlap
   a hair so no empty pixels show between them, and a machine that can't draw 60
@@ -74,27 +79,27 @@ All notable changes to Clawdy are listed here. Versions follow
   floor could fall where no monitor shows it. Monitors and each one's usable
   area now come from GTK when the tools are missing, and the .deb declares
   what it needs (python3-gi, GTK 3) and recommends the X utilities.
-- **Star Wars and Harry Potter collections.** Twelve new HD costumes, each with
-  its own trick and desktop walk. Star Wars: Jedi (tunic, swings a blue
-  lightsaber), Sith (black helmet and mask with the chest box, a red saber, a
-  cape), Trooper (white armour, fires "pew" and misses, marches stiffly), Droid
+- **Space saga and Wizard school collections.** Twelve new HD costumes, each with
+  its own trick and desktop walk. Space saga: Knight (tunic, swings a blue
+  laser sword), Dark knight (black helmet and mask with the chest box, a red sword, a
+  cape), Trooper (white armour, fires "pew" and misses, marches stiffly), Robot
   (blue and white dome, rocks and beeps, rolls along the floor), Hunter (T-visor
-  helmet, a hop on the jetpack, flies off on it) and Wookiee (fur and
-  bandolier, roars). Harry Potter: Wizard (messy hair, round glasses, scar,
+  helmet, a hop on the jetpack, flies off on it) and Co-pilot (fur and
+  bandolier, roars). Wizard school: Wizard (messy hair, round glasses, scar,
   scarf, sparks from the wand), Bookworm (bushy hair, levitates a feather),
-  Ginger (orange hair, freckles, the R jumper, panics at a spider), Headmaster
+  Ginger (orange hair, freckles, a knitted jumper, panics at a spider), Headmaster
   (starry hat, long beard, a phoenix of sparks), Potions (curtains of black
   hair, buttoned coat and cape, stirs the cauldron) and Dark lord (pale, red
   eyes, a green spell in black smoke). The young wizards leave on a broom,
   the others float off in their own aura. Each collection has its own section
   and icon in the creator.
-- **Lightsaber duels.** With a Jedi or Sith costume, when several sessions work
+- **Laser sword duels.** With a space knight or dark knight costume, when several sessions work
   at once two of the little crew Clawdys fence over the big one's head, one
   blue blade and one red, sparks flying when they clash.
 - **Each hero goes out its own way.** On desktop walks Iron flies off on blue
-  repulsors, Thunder is pulled through the air in a trail of sparks, Doom
-  levitates in a green aura, Hulk crosses the bottom of the screen in huge
-  leaps, Captain jogs along it leaning forward, and Spidey hangs and swings
+  jets, Thunder is pulled through the air in a trail of sparks, Doom
+  levitates in a green aura, Giant crosses the bottom of the screen in huge
+  leaps, Captain jogs along it leaning forward, and Spider hangs and swings
   from the top of the screen on a white web instead of a rope.
 - **Throw your pet.** In pet mode, put Clawdy down anywhere and it stays there
   (it remembers the spot); fling it and it flies with gravity, bounces off the
@@ -104,21 +109,22 @@ All notable changes to Clawdy are listed here. Versions follow
 - **HD parts and skins.** A part or skin can be a 64×64 PNG: same layout as the
   32×32 ones at twice the detail (thin lines, curves, bevels), drawn with
   half-size pixels and still moving with the limbs. 32×32 parts keep working
-  as they are. Spidey is the first HD costume: round lens eyes with a fine rim
+  as they are. Spider is the first HD costume: round lens eyes with a fine rim
   and a glint, a one-pixel web radiating from the nose, a bevelled suit.
 - **Presets by collection.** The creator's Presets tab groups them: Classics,
-  Halloween, Christmas and Avengers · Doomsday, each with its own little
+  Halloween, Christmas and Superheroes, each with its own little
   pixel icon (ours, not anyone's logo), and Auto explained in a line.
-- **Six heroes for the Doomsday season.** Presets Iron (red and gold suit,
-  glowing eye slits, arc reactor), Captain (winged helmet, star suit, striped
-  boots), Thunder (winged helm, chest plates, a red cape behind), Hulk (green,
-  heavy brows, torn purple shorts), Spidey (mask with the big white eyes and
-  the web, blue legs) and Doom (green hood, steel mask with the eyes showing
-  through, green cape). Each has its trick: Iron lifts off on blue repulsors
+- **Six superheroes.** Presets Iron (red and gold suit,
+  glowing eye slits, a glowing chest core), Captain (winged helmet, star suit, striped
+  boots), Thunder (winged helm, chest plates, a red cape behind), Giant (green,
+  heavy brows, torn purple shorts), Spider (mask with big white eyes and
+  a web, blue legs) and Doom (green hood, steel mask with the eyes showing
+  through, green cape). Each has its trick: Iron lifts off on blue jets
   and hovers about; Captain throws the shield, it arcs away and comes back to
-  the hand; Thunder raises the hammer and lightning answers; Hulk leaps and
-  slams the ground (dust, shake); Spidey swings on a web; Doom fires twin green
-  blasts with a "DOOM!". And their specials: the reactor charging, shield up,
+  the hand; Thunder raises the hammer and lightning answers; Giant leaps and
+  slams the ground (dust, shake); Spider swings on a web; Doom fires twin green
+  blasts with a "DOOM!". And their specials: the core charging, shield up,
+  hammer spinning, a flex and a roar, a web shot ("thwip"), the cape flaring.
   hammer spinning, a flex and a roar, a web shot ("thwip"), the cape flaring.
 - **A finer Clawdy.** The body is drawn at the costumes' resolution now (twice
   the detail): a dark outline, a highlight along the top, shade along the

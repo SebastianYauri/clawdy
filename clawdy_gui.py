@@ -2820,7 +2820,7 @@ class Widget:
                     self.emit = 0.7
 
         # --- the sagas' signature moves ---
-        elif act == "forcelift":                 # Yoda: lifts the rocks with the Force, then a flip with the saber
+        elif act == "forcelift":                 # the old master: lifts the rocks with the mind, then a flip with the saber
             q = p
             if q < 0.6:
                 arm_r = -9
@@ -2837,7 +2837,7 @@ class Widget:
                 tuck = True
                 props.append("saber")
                 self.saber_ang = u * 6
-        elif act == "choke":                     # Vader: the hand rises, the breathing, the red blade
+        elif act == "choke":                     # the dark knight: the hand rises, the breathing, the red blade
             q = p
             arm_r = -9 if q < 0.6 else -4
             if q >= 0.6:
@@ -2846,14 +2846,14 @@ class Widget:
             if self.emit <= 0:
                 self.spawn("txt", cx + self.pos, by - SH - 12, 0, -10, 1.0, txt="kshhh" if int(t) % 2 else "hhhooo", center=True, size=8)
                 self.emit = 1.0
-        elif act == "hologram":                  # R2-D2: projects a flickering blue hologram
+        elif act == "hologram":                  # the robot: projects a flickering blue hologram
             props.append("holo")
             rot = math.sin(t * 6) * 0.04
             step = None
             if self.emit <= 0:
                 self.spawn("txt", cx + self.pos - 10, by - SH - 14, 0, -14, 0.8, txt=random.choice(("bip", "bwoop", "dwee")))
                 self.emit = 0.9
-        elif act == "thisway":                   # Mandalorian: a jetpack hop and the creed
+        elif act == "thisway":                   # the bounty hunter: a jetpack hop and the creed
             lift = math.sin(min(1.0, p * 1.4) * math.pi)
             dy = -lift * 26
             tuck = True
@@ -2865,10 +2865,10 @@ class Widget:
                 self.emit = 0.05
             if 0.75 < p < 0.8 and not getattr(self, "_creed", False):
                 self._creed = True
-                self.spawn("txt", cx + self.pos, by - SH - 14, 0, -10, 1.6, txt="This is the way", center=True, size=8)
+                self.spawn("txt", cx + self.pos, by - SH - 14, 0, -10, 1.6, txt="On my way!", center=True, size=8)
             if p < 0.1:
                 self._creed = False
-        elif act == "snitch":                    # Harry: the Golden Snitch zips round, he snatches it
+        elif act == "snitch":                    # the wizard: the golden ball zips round, he snatches it
             q = p
             props.append("wand") if q > 0.85 else None
             sx_ = math.sin(t * 5.3) * 38
@@ -2887,7 +2887,7 @@ class Widget:
                     self.spawn("snitch", cx + self.pos + SW / 2 + 4, by - SH - 6, 0, 0, 0.6)
                     self.spawn("txt", cx + self.pos, by - SH - 16, 0, -14, 1.0, txt="caught it!", center=True, size=8)
                     self.emit = 0.5
-        elif act == "always":                    # Snape: the cape sweeps round, a potion, "Always."
+        elif act == "always":                    # the potions master: the cape sweeps round, a potion, "Always."
             q = p
             spin_ = q < 0.35
             if spin_:                            # the billowing turn
@@ -2901,11 +2901,11 @@ class Widget:
                     self.emit = 0.25
                 if 0.6 < q < 0.64 and not getattr(self, "_always", False):
                     self._always = True
-                    self.spawn("txt", cx + self.pos, by - SH - 14, 0, -10, 1.6, txt="Always.", center=True, size=8)
+                    self.spawn("txt", cx + self.pos, by - SH - 14, 0, -10, 1.6, txt="Brewing…", center=True, size=8)
             if q < 0.1:
                 self._always = False
             eye = "closed" if (t % 2.2) < 0.9 else "open"
-        elif act == "darkmark":                  # Voldemort: the killing curse and the Dark Mark in the sky
+        elif act == "darkmark":                  # the dark lord: the killing curse and the skull in the sky in the sky
             q = p
             props.append("wand")
             arm_r = -8
@@ -2920,7 +2920,7 @@ class Widget:
                 self._mark = False
 
         # --- the sagas' tricks ---
-        elif act == "saber":                     # Jedi / Sith: ignite, a flourish, a guard
+        elif act == "saber":                     # knight / dark knight: ignite, a flourish, a guard
             props.append("saber")
             self.saber_ang = (-0.3 + 1.3 * math.sin(t * 5)) if p < 0.7 else -0.6
             arm_r = -8
@@ -3071,7 +3071,7 @@ class Widget:
                     self.spawn("spark", cx + self.pos + SW / 2 + 12 + random.uniform(-10, 10), by - SH - 30,
                                random.uniform(-70, 70), random.uniform(-40, 40), 0.35)
                 self.emit = 0.09
-        elif act == "smash":                     # Hulk: leaps and slams the ground
+        elif act == "smash":                     # the giant: leaps and slams the ground
             q = p
             if q < 0.2:                          # crouch
                 sy, sx = 1 - 0.2 * (q / 0.2), 1 + 0.15 * (q / 0.2)
@@ -3101,7 +3101,7 @@ class Widget:
                 arm_l = arm_r = -9
                 sx = 1.1
                 eye = "open"
-        elif act == "websling":                  # Spidey: swings on a web from above
+        elif act == "websling":                  # the spider: swings on a web from above
             ax, ay = 8, -SH - 18                 # the anchor, up and a little to the right of home
             L = 34
             th = math.sin(t * 2.2) * 0.85
@@ -3780,7 +3780,7 @@ class Widget:
                          me["lift"] > 4)
         self.draw_costume(xf, None, "front", t, 0.6, eye, 0)
         hx_, hy_ = xf.pt(SW / 2 + 1, -SH * 0.12)
-        if me.get("push"):                           # a push of the Force: ripples from the open hand
+        if me.get("push"):                           # a push of the mind: ripples from the open hand
             if self.emit <= 0:
                 self.spawn("ripple", hx_ + d * 4, hy_, d * 70, 0, 0.45)
                 self.emit = 0.08
@@ -4176,7 +4176,7 @@ class Widget:
                     r_ = 4 if i % 2 == 0 else 1.7
                     pts.append((sx_ + math.cos(a) * r_, sy_ + math.sin(a) * r_))
                 self.poly(pts, hx((1, 1, 1)))
-            elif pr == "saber":                             # a lightsaber in the right hand
+            elif pr == "saber":                             # a laser sword in the right hand
                 col = character.SABERS.get(costume, "#5ad0ff")
                 glow = tuple(int(col[i:i + 2], 16) / 255 for i in (1, 3, 5))
                 hx0, hy0 = bx + SW / 2 - 2, bt + 24 + arm_r
@@ -4360,17 +4360,17 @@ class Widget:
                 eye = hx((1.0, 0.85, 0.3), min(1.0, a * 3))
                 self.rect(x - 2, y - 1.5, 1.5, 1.5, eye)
                 self.rect(x + 0.5, y - 1.5, 1.5, 1.5, eye)
-            elif k == "rock":                               # a stone lifted by the Force
+            elif k == "rock":                               # a stone lifted by the mind
                 rr = q.get("r", 3)
                 self.oval(x, y + math.sin(t * 2 + rr) * 2, rr, rr * 0.8, hx((0.55, 0.52, 0.48), min(1, a * 2)))
                 self.oval(x - rr * 0.3, y - rr * 0.3, rr * 0.4, rr * 0.3, hx((0.72, 0.70, 0.66), min(1, a * 2)))
-            elif k == "snitch":                             # the Golden Snitch, wings a blur
+            elif k == "snitch":                             # the golden ball, wings a blur
                 w_ = 6 * abs(math.sin(t * 40))
                 self.poly([(x - 1, y), (x - 9, y - 2 - w_), (x - 7, y + 1)], hx((0.95, 0.95, 0.88), min(1, a * 4)))
                 self.poly([(x + 1, y), (x + 9, y - 2 - w_), (x + 7, y + 1)], hx((0.95, 0.95, 0.88), min(1, a * 4)))
                 self.oval(x, y, 2.6, 2.6, hx((1.0, 0.82, 0.25)))
                 self.oval(x - 0.8, y - 0.8, 0.9, 0.9, hx((1.0, 1.0, 0.8)))
-            elif k == "skull":                              # the Dark Mark: a green skull with a serpent
+            elif k == "skull":                              # the skull in the sky: a green skull with a serpent
                 g = hx((0.31, 0.95, 0.42), min(1.0, a * 2))
                 self.oval(x, y, 11, 10, g)
                 self.oval(x - 4, y - 1, 3, 3.4, hx((0.05, 0.15, 0.07)))
@@ -4380,7 +4380,7 @@ class Widget:
                     self.rect(x - 3 + i_ * 2.4, y + 7, 1, 3, hx((0.05, 0.15, 0.07)))
                 pts = [(x + 2 + math.sin(n * 0.9 + t * 3) * 6, y + 9 + n * 3) for n in range(7)]
                 self.line([v for pt_ in pts for v in pt_], g, self.lw(2))
-            elif k == "ripple":                             # a push of the Force
+            elif k == "ripple":                             # a push of the mind
                 r = 4 + (1 - a) * 10
                 self.arc(x - r * 0.6, y - r, x + r * 0.6, y + r, -60, 120, hx((0.75, 0.85, 1.0), a), self.lw(1.5))
             elif k == "flare":                              # a saber clash: a bright flash, a star, a ring

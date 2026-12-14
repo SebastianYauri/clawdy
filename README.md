@@ -59,7 +59,7 @@ Prefer a regular installer? Grab it from the [latest release](https://github.com
 - **Details on hover.** Move the mouse over it and a panel slides out with every
   limit and when it resets, including paid extra usage if you turned it on.
 
-  <p align="center"><img src="docs/media/hover.gif" alt="Hovering Clawdy slides out a panel with every usage limit" width="520"></p>
+  <p align="center"><img src="docs/media/hover.png" alt="Hovering Clawdy slides out a panel with every usage limit" width="520"></p>
 
 - **Reacts to Claude Code.** Through Claude Code hooks, Clawdy knows when Claude
   is thinking, writing code, running commands, reading files, using subagents,
@@ -69,12 +69,12 @@ Prefer a regular installer? Grab it from the [latest release](https://github.com
   magnifying glass, victory dances and fireworks. Leave it alone long enough and
   it takes a nap.
 - **Make it yours.** **Customize skin…** opens a character creator: pick a body
-  color and mix heads (witch hat, Santa hat, cowboy, chef, pirate, astronaut
-  helmet, ninja band…), faces (glasses, eyepatch, fangs, stitches, blush) and
-  bodies (cape, scarf, bandana, ghost sheet, pumpkin…) with a live preview, or
-  hit *Random*. The classic costumes are one-click presets, each with its own
-  tricks and props, and *Auto* dresses up by itself for Halloween and Christmas.
-  Draw your own 32×32 skin in any pixel art editor and import it.
+  color and mix heads, faces and bodies with a live preview, or hit *Random*.
+  Over 30 one-click costumes come in six collections (Classics, Halloween,
+  Christmas, Superheroes, Space saga and Wizard school), each with its own
+  tricks, props and way of going out on a walk, and *Auto* dresses up by itself
+  for Halloween and Christmas. Draw your own skin (32×32, or 64×64 for HD
+  detail) in any pixel art editor and import it. See [Costumes and skins](#costumes-and-skins).
 - **Alerts near your limits.** At 80 % and 95 % of any limit Clawdy raises the
   alarm and sends a system notification, once per reset window.
 - **Will it last?** From your last hour of use the panel tells you, for each
@@ -101,11 +101,15 @@ Prefer a regular installer? Grab it from the [latest release](https://github.com
 - **A whole crew.** Running several Claude Code or Codex sessions at once?
   Each extra session gets a mini Clawdy beside the big one, acting out its own
   state; they pop in with a puff and leave with confetti when their job ends.
+  Dressed as a space knight, two of the crew fight a laser sword duel over the
+  big one's head.
 - **Pet mode.** Prefer a desktop pet? Turn on **Settings… → Pet mode**: the card
-  and rings go away, Clawdy stands on the bottom edge of your screen and
-  wanders along it while it walks, still acting out what Claude or Codex is
-  doing. Hover it and the usage panel slides out. Size, Corner, Pin and Walks
-  in Settings apply to the pet too.
+  and rings go away and Clawdy stands on the bottom edge of your screen, still
+  acting out what Claude or Codex is doing. Put it down anywhere and it stays
+  there, wandering a short way around that spot. Fling it and it flies with
+  gravity, bounces off the edges with a puff of dust, gets dizzy and rolls to a
+  stop; click it in the air to catch it. Hover it and the usage panel slides
+  out. Size, Corner, Pin and Walks in Settings apply to the pet too.
 - **One click to a new chat.** The **+** button opens a new chat in the Claude
   desktop app, or on claude.ai if the app isn't installed.
 - **Updates itself.** Checks GitHub Releases at start-up and every 6 hours.
@@ -245,28 +249,45 @@ you can bring it back, or quit, from that icon.
 ### Costumes and skins
 
 <p align="center">
-  <img src="docs/media/costumes.gif" alt="Classic, witch, pumpkin, ghost, vampire and Santa" width="620">
+  <img src="docs/media/skins-classic.gif" alt="Classic Clawdy, cowboy, chef, pirate, astronaut and ninja" width="760">
+  <img src="docs/media/skins-halloween.gif" alt="Witch, pumpkin, ghost, vampire and Frankenstein" width="634">
+  <img src="docs/media/skins-christmas.gif" alt="Santa, elf, reindeer, snowman, gingerbread and Christmas tree" width="760">
 </p>
 
 Right-click → **Settings… → Customize skin…** opens the character creator:
 color, head, face and body parts that combine freely (a green chef with
-glasses and a scarf is fine), presets for the classic costumes, a *Random*
-button, and **Import PNG…** for skins you draw yourself.
+glasses and a scarf is fine), a *Random* button, and **Import PNG…** for skins
+you draw yourself. The **Presets** tab groups the costumes by collection:
 
-The witch flies on her broom, reads a crystal ball while Claude thinks,
-writes in a spellbook and stirs a cauldron when commands run. The ghost floats
-and says boo, the pumpkin rolls and glows, the vampire turns into a bat,
-Frankenstein stomps around with its arms out and gets jolted by lightning
-through its neck bolts, and Santa pulls out presents.
+| Collection | Costumes |
+|---|---|
+| **Classics** | Clawdy, cowboy, chef, pirate, astronaut, ninja |
+| **Halloween** | witch, pumpkin, ghost, vampire, Frankenstein |
+| **Christmas** | Santa, elf, reindeer, snowman, gingerbread, tree |
+| **Superheroes** | Iron, Captain, Thunder, Giant, Spider, Doom |
+| **Space saga** | old master, dark knight, trooper, robot, bounty hunter, co-pilot |
+| **Wizard school** | wizard, bookworm, ginger, headmaster, potions master, dark lord |
 
-Each costume also goes out on its desktop walks its own way: the vampire flies
-off as a bat, the ghost floats around and says boo, the witch rides her broom,
-the pumpkin bounces, Frankenstein climbs down to the bottom of the screen and
-stomps along it, and Santa keeps his hat on.
+Every costume has its own tricks. The witch flies on her broom, reads a
+crystal ball while Claude thinks and stirs a cauldron when commands run; the
+ghost floats and says boo; Frankenstein gets jolted by lightning; Santa pulls
+out presents. Captain throws a shield that arcs back to the hand, Thunder calls
+down lightning with the hammer, the robot projects a hologram, the wizard chases
+a golden winged ball, the potions master brews.
+
+They go out on their desktop walks their own way too: the vampire flies off as
+a bat, the witch rides her broom, the pumpkin bounces, Iron flies on blue jets,
+Spider swings from the top of the screen on a web, the co-pilot crosses the sky
+in his freighter, and the young wizards leave on a broom.
+
+The costumes are original pixel art drawn for Clawdy, with generic names. They
+are playful nods, not official characters: Clawdy isn't affiliated with any
+film, comic or book franchise.
 
 ### Draw your own skin
 
-Parts and skins are 32×32 PNGs (each pixel is half a Clawdy pixel), so you can
+Parts and skins are 32×32 PNGs (each pixel is half a Clawdy pixel), or 64×64
+for HD detail (thin lines, curves, bevels) with the same layout, so you can
 draw them in any pixel art editor: [Pixelorama](https://pixelorama.org) (free,
 Windows/macOS/Linux), Aseprite, LibreSprite or Piskel. In the creator, **Draw
 my own…** exports a reference of Clawdy's body and your current look, flattened,

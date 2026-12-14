@@ -88,7 +88,7 @@ def preset(name, color="orange"):
     ch = {"color": color, "skin": None, "head": None, "face": None, "body": None, "color_preset": False}
     ch.update(PRESETS.get(name, {}))
     if "color" in PRESETS.get(name, {}):
-        ch["color_preset"] = True                # Hulk's green: leaves with the preset
+        ch["color_preset"] = True                # the giant's green: leaves with the preset
     return ch
 
 
