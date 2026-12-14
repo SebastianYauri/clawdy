@@ -61,10 +61,20 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 real = "http://127.0.0.1:%d/usage" % srv.server_address[1]
 g.URL = "http://127.0.0.1:9/usage" if mode["m"] == "down" else real      # down: nobody listens
 RATE = os.path.join(os.path.dirname(g.cs.USAGE_CACHE), "claude-rate.json")
+# on macOS Claude Code keeps its session in the login Keychain: the test's session stands in for it
+CRED = os.path.join(H, ".claude", ".credentials.json")
+def keychain(secret):
+    try:
+        return open(CRED).read() if secret else "ok"
+    except OSError:
+        return None
+g.cs._keychain = keychain
 seen = []
 orig = g.Widget.__init__
 def init(self, *a, **k):
+    t_init = time.time()
     orig(self, *a, **k)
+    print("STARTED %.1f %.1f" % (t_init - T0, time.time() - T0), flush=True)
     W, done = self, set()
     def watch():
         t = time.time() - T0
@@ -126,6 +136,9 @@ def run(case):
     try:
         r = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=last + 90)
         line = next((l for l in r.stdout.splitlines() if l.startswith("SEEN ")), None)
+        started = next((l for l in r.stdout.splitlines() if l.startswith("STARTED ")), "")
+        if started:
+            print("  (window built %ss to %ss after start)" % tuple(started.split()[1:3]), flush=True)
         if not line:
             return [(case, False, "no result:\n" + (r.stdout + r.stderr)[-1500:])]
         seen = json.loads(line[5:])
