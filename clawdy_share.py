@@ -161,7 +161,21 @@ def draw_mascot(img, cx, cy, px, body=ORANGE):
                 img.rect(x0 + c * px, y0 + r * px, px, px, EYE if ch == "E" else body)
 
 
-def make_card(rows, title, footer=LINK, body=ORANGE):
+def draw_figure(img, cx, cy, figure, box=280):
+    """The Clawdy you're wearing: {(x, y): (r, g, b)} on its own pixel grid (the body plus
+    the costume or skin, flattened by the app), centered on (cx, cy) and as big as fits in
+    box. Pixel sizes are whole so the pixel art stays crisp."""
+    xs = [x for x, _ in figure]
+    ys = [y for _, y in figure]
+    x0, y0 = min(xs), min(ys)
+    w, h = max(xs) - x0 + 1, max(ys) - y0 + 1
+    px = max(1, int(box / max(w, h)))
+    left, top = cx - w * px / 2, cy - h * px / 2
+    for (x, y), col in figure.items():
+        img.rect(left + (x - x0) * px, top + (y - y0) * px, px, px, col)
+
+
+def make_card(rows, title, footer=LINK, body=ORANGE, figure=None):
     """rows: [(label, percent, rgb 0-1, reset text)]. Returns PNG bytes."""
     img = Image(W, H, BG)
     img.rect(0, 0, W, 12, ORANGE)                       # top stripe
@@ -171,7 +185,10 @@ def make_card(rows, title, footer=LINK, body=ORANGE):
     rings = [(rad, p, tuple(round(v * 255) for v in col)) for (_, p, col, _), rad in zip(rows, radii)]
     rings += [(rad, 0, TRACK) for rad in radii[len(rows):]]
     draw_rings(img, cx, cy, rings, 24, PANEL)
-    draw_mascot(img, cx, cy, 18, body)
+    if figure:
+        draw_figure(img, cx, cy, figure)
+    else:                                               # nothing flattened (an old caller): the plain body
+        draw_mascot(img, cx, cy, 18, body)
 
     x, right = 620, 1150
     draw_text(img, x, 60, title, 5, TXT)

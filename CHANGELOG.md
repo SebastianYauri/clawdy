@@ -5,6 +5,9 @@ All notable changes to Clawdy are listed here. Versions follow
 
 ## 1.4.11
 
+- **Your share card wears your skin.** *Share my usage* drew the old blocky
+  Clawdy in plain orange; it now draws the Clawdy you see on screen, with its
+  outline and tones, and whatever costume or skin you have on (HD ones in HD).
 - **Generic costume names.** The costumes and collections that nod to films and
   comics now have generic names (Superheroes, Space saga, Wizard school; Giant,
   Spider, old master, dark knight, robot, bounty hunter, co-pilot, wizard,

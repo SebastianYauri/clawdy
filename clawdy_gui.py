@@ -1855,6 +1855,41 @@ class Widget:
             ("action", tr("menu.codexpet"), w.install_codex_pet),
         ]
 
+    def share_figure(self):
+        """The Clawdy you're wearing, flattened for the share card: {(x, y): (r, g, b)} on the
+        parts' grid (64×64 if any part or skin is HD, else 32×32). Back layers, then the body
+        (same sprite and tones as on screen), then the costume and skin on top. It used to be the
+        old blocky body in plain orange, whatever you had on."""
+        pal = self.body_palette()
+        colors = {"X": pal["body"], "A": pal["body"], "L": pal["leg"], "E": pal["eye"], "H": pal["hi"],
+                  "S": pal["sh"], "x": pal["out"], "a": pal["out"], "l": pal["out"]}
+        ch = self.character_now()
+        back, front = character.layers(ch, "back"), character.layers(ch, "front")
+        natives = []
+        for path in back + front:
+            try:
+                natives.append((path in back, *self.skins.native(path)))
+            except Exception:
+                pass                                   # a part that can't be read: leave it out
+        f = max([n[1] for n in natives] + [1])
+        rgb = lambda col: tuple(int(col[i:i + 2], 16) for i in (1, 3, 5))
+        out = {}
+
+        def put(layer_f, pix):
+            k = f // layer_f                            # a 32×32 part on an HD card: each pixel 2×2
+            for (x, y), col in pix.items():
+                for dy in range(k):
+                    for dx in range(k):
+                        out[(x * k + dx, y * k + dy)] = rgb(col)
+        for is_back, lf, pix in natives:
+            if is_back:
+                put(lf, pix)
+        put(1, {(2 + c, 12 + r): colors[ch_] for r, row in enumerate(SPRITE) for c, ch_ in enumerate(row) if ch_ in colors})
+        for is_back, lf, pix in natives:
+            if not is_back:
+                put(lf, pix)
+        return out
+
     def design_costumes(self):
         """Export a body reference and the current look as PNGs and open the folder to draw over them."""
         try:
@@ -2146,12 +2181,18 @@ class Widget:
             self.flash(tr("share.no_data"))
             return
         rows = [(n, p, bar_color(p), tr("time.resets_in", t=until(r)) if r else "") for n, p, r in rows]
+        try:
+            figure = self.share_figure()       # here: Tk images can only be read on this thread
+        except Exception as e:
+            self.log("share", e)
+            figure = None
 
         def work():
             try:
                 title = tr({"codex": "share.title_codex", "agy": "share.title_agy"}.get((self.st.data or {}).get("source"), "share.title"))
                 body = tuple(round(v * 255) for v in character.color_rgb(self.character_now()))
-                path = clawdy_share.save_card(clawdy_share.make_card(rows, title, tr("share.footer", link=clawdy_share.LINK), body=body))
+                path = clawdy_share.save_card(clawdy_share.make_card(rows, title, tr("share.footer", link=clawdy_share.LINK),
+                                                                     body=body, figure=figure))
             except Exception as e:
                 self.root.after(0, lambda: self.flash(tr("share.failed", e=str(e)[:40])))
                 return
