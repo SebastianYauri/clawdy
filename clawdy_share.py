@@ -161,6 +161,10 @@ def draw_mascot(img, cx, cy, px, body=ORANGE):
                 img.rect(x0 + c * px, y0 + r * px, px, px, EYE if ch == "E" else body)
 
 
+RIM = (126, 116, 106)       # the silhouette's rim on the share card, like a sticker's edge
+DISC = (56, 50, 46)         # a lighter disc inside the rings, behind the figure
+
+
 def draw_figure(img, cx, cy, figure, box=280):
     """The Clawdy you're wearing: {(x, y): (r, g, b)} on its own pixel grid (the body plus
     the costume or skin, flattened by the app), centered on (cx, cy) and as big as fits in
@@ -171,6 +175,17 @@ def draw_figure(img, cx, cy, figure, box=280):
     w, h = max(xs) - x0 + 1, max(ys) - y0 + 1
     px = max(1, int(box / max(w, h)))
     left, top = cx - w * px / 2, cy - h * px / 2
+    # A light rim around the silhouette, about 6 px thick: dark costumes (black robes, a black
+    # helmet, the ninja) were lost against the dark panel; on screen the desktop is behind them.
+    rim = max(1, round(6 / px))
+    halo = set()
+    for (x, y) in figure:
+        for dy in range(-rim, rim + 1):
+            for dx in range(-rim, rim + 1):
+                if dx * dx + dy * dy <= rim * rim + rim and (x + dx, y + dy) not in figure:
+                    halo.add((x + dx, y + dy))
+    for (x, y) in halo:
+        img.rect(left + (x - x0) * px, top + (y - y0) * px, px, px, RIM)
     for (x, y), col in figure.items():
         img.rect(left + (x - x0) * px, top + (y - y0) * px, px, px, col)
 
@@ -186,6 +201,11 @@ def make_card(rows, title, footer=LINK, body=ORANGE, figure=None):
     rings += [(rad, 0, TRACK) for rad in radii[len(rows):]]
     draw_rings(img, cx, cy, rings, 24, PANEL)
     if figure:
+        # Dark costumes need light behind them: a disc inside the inner ring, then the rimmed figure
+        r = 168 - 12 - 10
+        for yy in range(-r, r + 1):
+            half = math.sqrt(r * r - yy * yy)
+            img.rect(cx - half, cy + yy, 2 * half, 1, DISC)
         draw_figure(img, cx, cy, figure)
     else:                                               # nothing flattened (an old caller): the plain body
         draw_mascot(img, cx, cy, 18, body)
