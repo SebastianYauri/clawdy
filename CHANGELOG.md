@@ -5,6 +5,30 @@ All notable changes to Clawdy are listed here. Versions follow
 
 ## 1.4.11
 
+- **Two screens: Clawdy stays on its own.** Fixes for every system:
+  - A pet left on the second monitor came back on the primary at every start;
+    it now returns to its spot on the monitor where you left it.
+  - With monitors stacked one above the other, the pet could take the other
+    one's floor (it only looked at the horizontal position).
+  - On Windows, a monitor left of or above the primary has negative
+    coordinates; the pet looked for its floor on the wrong screen.
+  - Dragged to the other monitor, the pet walked back to the old one's range
+    for up to 30 seconds.
+  - The sleigh and the freighter flew off the edge and showed up on the next
+    screen; they now fade out at the edge of their own monitor and fade back
+    in from the other side. Flying costumes don't loop into the next screen
+    or up into one above.
+  - macOS: desktop walks stand on the Dock of the monitor they're on, not a
+    fixed 70 px above the bottom.
+  - Settings and the skin creator opened on the other screen when Clawdy sat
+    at the left edge of the second one.
+  - A pet couldn't be dragged up onto a monitor above; dropped on another
+    monitor, it took the old one's floor for a moment.
+  - The spot where you drop the card is saved exactly (it lost the last bit
+    of the drag).
+  - The spider's hop to the ceiling peeked into a screen above.
+  - A new automatic test (packaging/ci/monitors_test.py) checks all of this
+    on Windows, macOS and Linux on every change.
 - **Your share card wears your skin.** *Share my usage* drew the old blocky
   Clawdy in plain orange; it now draws the Clawdy you see on screen, with its
   outline and tones, and whatever costume or skin you have on (HD ones in HD).

@@ -768,7 +768,7 @@ class Widget:
         self.held = False                    # being carried around with the mouse
         self.pet = bool(cs.load_config().get("pet", False))   # pet mode: no card, Clawdy roams the bottom edge
         self.v_pet = tk.BooleanVar(value=self.pet)
-        self.pet_shaper, self.cur_act, self._pet_mon = None, None, None
+        self.pet_shaper, self.cur_act = None, None
         self.part_fx = {}                    # per-slot (dx, dy, rot) wobble for the current frame
         self.petwin = None                   # Linux: the transparent GTK window that shows the pet
         self.crew = {}                       # other sessions working at the same time: mini Clawdys
@@ -866,26 +866,40 @@ class Widget:
         self._placed = True
         self.root.after(5000, self.watch_screens)
 
-    def pet_floor(self, x=None):
-        """Cached for a couple of seconds per monitor: it's asked every frame while walking or flying."""
+    def pet_floor(self, x=None, y=None):
+        """Cached for a couple of seconds per monitor: it's asked every frame while walking or flying.
+        The point is (x, y), by default the middle of the window. The cache is reused only while
+        that point is inside the cached monitor on BOTH axes: with two screens stacked one above
+        the other, the same x is on both, and the pet used to get the other one's floor."""
         k = self.k
-        px = self.root.winfo_rootx() + 20 if x is None else x
+        px, py = self._pet_point(x, y)
         c = getattr(self, "_floor_cache", None)
         now = time.time()
-        if c and now - c[0] < 2.0 and c[1][0] <= px < c[1][2] and c[3] == k:
+        if c and now - c[0] < 2.0 and c[1][0] <= px < c[1][2] and c[1][1] <= py < c[1][3] and c[3] == k:
             return c[1], c[2]
-        mon, y = self._pet_floor(x)
-        self._floor_cache = (now, mon, y, k)
-        return mon, y
+        mon, fy = self._pet_floor(px, py)
+        self._floor_cache = (now, mon, fy, k)
+        return mon, fy
 
-    def _pet_floor(self, x=None):
-        """(monitor rect, y of the window) so a pet stands on the bottom edge, above the taskbar/Dock."""
+    def _pet_point(self, x=None, y=None):
+        """The point that says which monitor the pet is on: the middle of its window unless given.
+        Not clamped to winfo_screenwidth/height: on Windows those are the PRIMARY monitor's size,
+        and a monitor left of or above it has negative coordinates; clamping moved the point onto
+        the wrong screen and the pet fell to another monitor's floor."""
+        k = self.k
+        # win_xy(): where the pet was last moved to; winfo_rootx/y lag a frame or two behind, so
+        # right after a drop on the other monitor they still said the old one
+        wx, wy = self.win_xy()
+        px = wx + round(CW * k) // 2 if x is None else x
+        py = wy + round(H * k) // 2 if y is None else y
+        return px, py
+
+    def _pet_floor(self, px, py):
+        """(monitor rect, y of the window) so a pet stands on the bottom edge, above the taskbar/Dock,
+        of the monitor under (px, py)."""
         from clawdy_walk import _monitor_windows, _monitor_linux, _monitor_mac
         k = self.k
-        h = round(H * k)
         sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
-        px = self.root.winfo_rootx() + 20 if x is None else x
-        py = max(0, min(sh - 1, self.root.winfo_rooty() + 20))
         from clawdy_walk import workarea_bottom
         try:
             if cs.WIN:
@@ -911,8 +925,14 @@ class Widget:
         sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
         cfg = cs.load_config()
         if self.pet:                                   # on the floor; left or right per the corner setting
-            mon, y = self.pet_floor()
             x = cfg.get("pet_x")
+            # the monitor it was left on: at start-up the window isn't there yet (it's wherever
+            # Tk put it), so asking "where am I" gave the primary and a pet left on the second
+            # screen was sent back to the primary's corner on every start
+            if x is not None and cfg.get("pet_mon_y") is not None:
+                mon, y = self.pet_floor(x + cw // 2, cfg["pet_mon_y"])
+            else:
+                mon, y = self.pet_floor()
             if x is None or not (mon[0] <= x <= mon[2] - cw):
                 x = mon[0] + round(120 * k) if "l" in cfg.get("corner", "tr") else mon[2] - cw - round(120 * k)
             py = cfg.get("pet_y")
@@ -960,7 +980,7 @@ class Widget:
             layout = tuple(monitors(sw, sh))
             if self._screens is not None and layout != self._screens:
                 self._mon_cache = None
-                self._pet_mon = None
+                self._floor_cache = None          # a floor from the old layout could be in the void now
                 if self.walk:
                     self.end_walk(home=False)
                 self.ensure_visible(layout)
@@ -1074,7 +1094,10 @@ class Widget:
     def pet_clamp(self, x, y):
         """Keep a pet on its monitor: not below the floor, not past the sides or the top."""
         cw = round(CW * self.k)
-        mon, floor = self.pet_floor(x + cw / 2)
+        # the monitor where it's being taken (the middle of where it would be), not the one the
+        # window is on now: with monitors stacked, that one's top stopped a pet being dragged up
+        # onto the screen above (packaging/ci/monitors_test.py, actions_stacked)
+        mon, floor = self.pet_floor(x + cw / 2, y + round(FEET_Y * self.k) / 2)
         x = max(mon[0], min(mon[2] - cw, x))
         y = max(mon[1], min(floor, y))
         return int(x), int(y)
@@ -1107,7 +1130,7 @@ class Widget:
         if y >= floor and vy == 0.0 and abs(vx) < 25 * k:   # at rest
             self._fling = None
             self.force = None
-            cs.update_config(pet_x=round(x), pet_y=None)
+            cs.update_config(pet_x=round(x), pet_y=None, pet_mon_y=(mon[1] + mon[3]) // 2)
             self._home_cache = None
             return
         self._fling = [x, y, vx, vy, now]
@@ -1143,9 +1166,7 @@ class Widget:
             return
         k = self.k
         cw = round(CW * k)
-        if self._pet_mon is None or int(time.time()) % 30 == 0:
-            self._pet_mon = self.pet_floor()[0]
-        mon = self._pet_mon
+        mon = self.pet_floor()[0]                 # cached 2 s per monitor; follows a drag to another screen
         home = self.pet_home()
         x0 = self.win_xy()[0]
         walking = (self.v_walks.get() and not self.v_lock.get()
@@ -1190,7 +1211,8 @@ class Widget:
             top = self.monitor_at(cx, max(mon[1], min(mon[3] - 1, cy)))[1]
             x = mon[0] + round(24 * k) if "l" in corner else mon[2] - cw - round(24 * k)
             y = top if "t" in corner else floor
-            cs.update_config(corner=corner, pos=None, pet_x=x, pet_y=y if "t" in corner else None)
+            cs.update_config(corner=corner, pos=None, pet_x=x, pet_y=y if "t" in corner else None,
+                             pet_mon_y=(mon[1] + mon[3]) // 2)
             self._home_cache = None
         else:
             mon = self.monitor_at(cx, cy)                  # (x0, top below the bar, x1, y1)
@@ -1362,11 +1384,20 @@ class Widget:
         if self.hidden:
             x, y = self.root.winfo_pointerxy()
         else:
-            x = self.root.winfo_rootx() - round(400 * self.k) - 8
-            if x < 4:
-                x = self.root.winfo_rootx() + self.card_w() + 8
-            y = max(4, self.root.winfo_rooty() - 120)
+            x, y = self.beside(round(400 * self.k), up=120)
         self.popup_menu = Creator(self, x, y)
+
+    def beside(self, width, up=0):
+        """Where a window `width` wide opens next to Clawdy: on its left, or on its right when
+        there's no room on the left OF THIS MONITOR. It used to check the left edge of the whole
+        desktop (x < 4), so with Clawdy at the left edge of a second screen, Settings and the skin
+        creator opened on the other screen (packaging/ci/monitors_test.py)."""
+        rx, ry = self.root.winfo_rootx(), self.root.winfo_rooty()
+        mon = self.monitor_at(rx + self.card_w() // 2, ry + round(H * self.k) // 2)
+        x = rx - width - 8
+        if x < mon[0] + 4:
+            x = rx + self.card_w() + 8
+        return x, max(mon[1] + 4, ry - up)
 
     def set_scale(self, scale):
         """Resize the widget now and remember it."""
@@ -1621,10 +1652,14 @@ class Widget:
                         self._fling = [float(x), float(y), 0.0, 0.0, time.time()]
                     else:                                # up on the screen: it stays perched there
                         self.move_to(x, y)
-                        cs.update_config(pet_x=x, pet_y=y)
+                        mon = self.pet_floor(x + round(CW * self.k) / 2)[0]
+                        cs.update_config(pet_x=x, pet_y=y, pet_mon_y=(mon[1] + mon[3]) // 2)
                         self._home_cache = None
             else:
-                cs.update_config(pos=[self.root.winfo_x(), self.root.winfo_y()])   # remembered across restarts
+                # remembered across restarts: where the drag put it (_xy), not winfo_x/y, which the
+                # window manager confirms a frame or two later (the last bit of the drag was lost)
+                x, y = self._xy or (self.root.winfo_x(), self.root.winfo_y())
+                cs.update_config(pos=[x, y])
             now = time.time()
             shaken = len([t for t in self._shakes if now - t < 1.2]) >= 4
             if shaken or math.hypot(*self._vel) > 2500:
@@ -1927,11 +1962,7 @@ class Widget:
         if self.hidden:
             x, y = self.root.winfo_pointerxy()
         else:
-            mw = round(PopupMenu.MW * self.k)
-            x = self.root.winfo_rootx() - mw - 8
-            if x < 4:
-                x = self.root.winfo_rootx() + self.card_w() + 8
-            y = self.root.winfo_rooty()
+            x, y = self.beside(round(PopupMenu.MW * self.k))
         self.popup_menu = PopupMenu(self, x, y, items=self.settings_items())
 
     def toggle_hooks(self):

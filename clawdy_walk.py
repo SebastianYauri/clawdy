@@ -555,7 +555,10 @@ class Walk:
         elif self.costume not in WEBBED and (self.costume in FLOORED or os.environ.get("CLAWDY_WALK") == "floor"
                                              or random.random() < 0.7):
             self.mon = (_monitor_mac if MAC else _monitor_linux)(self.pcx, self.pcy, sw, sh)[0]
-            self.floor = self.mon[3] - (70 * k if MAC else 4 * k)     # above the Dock on macOS
+            # macOS: above the Dock of THIS monitor (its visible frame); the Dock lives on one screen,
+            # so a fixed 70 px left a gap on the others, or sank under a bigger Dock
+            dock = workarea_bottom(self.mon) if MAC else None
+            self.floor = dock if dock is not None else self.mon[3] - (70 * k if MAC else 4 * k)
             self.mode = "floor"
         else:
             self.mon, self.ceil = (_monitor_mac if MAC else _monitor_linux)(self.pcx, self.pcy, sw, sh)
@@ -569,10 +572,12 @@ class Walk:
             self.x0, self.y0 = self.pcx - self.seat[0] * p, self.pcy - self.seat[1] * p
             self.v = (320 if self.ride == "falcon" else 190) * k
             self.out = min(160 * k, max(0.0, self.mon[2] - self.x0 - self.pw))
-            self.phases = [("up", 2.0), ("cross", max(0.5, (self.mon[2] - (self.x0 + self.out)) / self.v)),
-                           ("wrap", max(0.5, (self.x0 - self.out - self.mon[0] + self.pw) / self.v)), ("land", 2.2)]
+            self.phases = [("up", 2.0), ("cross", max(0.5, (self.mon[2] - self.pw - (self.x0 + self.out)) / self.v)),
+                           ("wrap", max(0.5, (self.x0 - self.out - self.mon[0]) / self.v)), ("land", 2.2)]
         elif self.mode == "fly":
-            self.D = max(0.0, min(320 * k, room))
+            # the loop swings 60 px either side of where it flies to: keep that inside the monitor
+            # too, or with a screen on the left the loop poked into it
+            self.D = max(0.0, min(320 * k, room - 60 * k))
             self.phases = [("out", 2.4), ("loop", 3.6), ("home", 2.4)]
             self.x0, self.y0 = x0, self.pcy - self.ph / 2
         elif self.mode == "floor":
@@ -685,11 +690,17 @@ class Walk:
             x = x0 + out * ex
             y = y0 + (lane - y0) * e - math.sin(q * math.pi) * 10 * k      # a small overshoot above the lane
         elif name == "cross":                    # a swoop: dips a little, then climbs
-            x = x0 + out + (self.mon[2] - (x0 + out)) * q
+            # Up to the monitor's right edge and no further, fading out on the way: it used to fly
+            # right off the edge, and with a second screen there it showed up on that one (and
+            # came back in from the screen on the left). The window can't be clipped to a monitor,
+            # so it never leaves it.
+            x = x0 + out + (self.mon[2] - self.pw - (x0 + out)) * q
             y = lane + math.sin(q * math.pi) * 34 * k
-        elif name == "wrap":
-            x = self.mon[0] - self.pw + (x0 - out - self.mon[0] + self.pw) * q
+            self.fade(1.0 - max(0.0, (q - 0.75) / 0.25))
+        elif name == "wrap":                     # in again from the left edge, fading in
+            x = self.mon[0] + (x0 - out - self.mon[0]) * q
             y = lane + math.sin(q * math.pi) * 22 * k
+            self.fade(min(1.0, q / 0.25))
         else:                                    # ease out: glides in, flares, lands softly
             e = 1 - (1 - q) ** 3
             x = x0 - out + out * e
@@ -708,6 +719,17 @@ class Walk:
             bob *= 0.4
         self.draw_frame(int(self.t * 12) % len(self.frames), x, y + bob,
                         extra=[(round(tx), round(ty), 1, 1, col) for tx, ty, col, _ in self.trail if ty < gh])
+
+    def fade(self, a):
+        """Window opacity 0-1 (where the system can: Windows, macOS, Linux with a compositor;
+        elsewhere it just stays opaque). Only touched when it changes."""
+        a = round(max(0.0, min(1.0, a)), 2)
+        if a != getattr(self, "_alpha", 1.0):
+            self._alpha = a
+            try:
+                self.win.wm_attributes("-alpha", a)
+            except Exception:
+                pass
 
     def draw_frame(self, i, x, y, extra=()):
         key = ("frame", i, tuple(extra))
@@ -734,6 +756,10 @@ class Walk:
         lift = {"witch": 110, "vampire": 80, "ghost": 60, "pumpkin": 0, "iron": 130, "thunder": 120, "doom": 70,
                 "hunter": 120, "wizard": 120, "bookworm": 100, "ginger": 90, "headmaster": 60, "potions": 50,
                 "darklord": 80, "snape": 70, "voldemort": 90, "dumbledore": 60}.get(c, 80) * k
+        # never above the top of its monitor (the loop rises 26 px more, and the bob, swoop or
+        # flutter of each costume up to ~9 more): with a screen stacked above, a Clawdy near the
+        # top flew up into it (packaging/ci/monitors_test.py, walk_fly_stacked)
+        lift = max(0.0, min(lift, y0 - self.mon[1] - 36 * k))
         cx, cy = x0 - D, y0 - lift
         if name == "out":
             e = ease(q)
@@ -876,7 +902,9 @@ class Walk:
         start_y = self.pcy - self.ph / 2
         sway = math.sin(self.t * 3.2) * 3 * k
         if name == "jump":
-            y = lerp(start_y, ceil, ease(q)) - math.sin(q * math.pi) * 18 * k
+            # the hop overshoots the ceiling a little, but never past the top of its monitor: with a
+            # screen above, it peeked into it (packaging/ci/monitors_test.py, walk_web)
+            y = max(self.mon[1], lerp(start_y, ceil, ease(q)) - math.sin(q * math.pi) * 18 * k)
             self.draw("hang", x0, y)
         elif name == "swing":
             self.draw("hang", x0 - D * q + sway, ceil, int(self.t * 4))
